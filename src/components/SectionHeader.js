@@ -7,7 +7,9 @@ export function SectionHeader({ title, subtitle, actionLabel, onActionPress, sty
   return (
     <View style={[styles.container, style]}>
       <View style={styles.textWrap}>
-        <AppText variant="h2">{title}</AppText>
+        <AppText variant="h2" accessibilityRole="header">
+          {title}
+        </AppText>
         {subtitle ? (
           <AppText variant="bodySmall" style={styles.subtitle}>
             {subtitle}
