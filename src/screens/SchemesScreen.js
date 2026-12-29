@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import {
   AppText,
   Badge,
@@ -11,6 +12,7 @@ import {
   SectionHeader,
 } from '../components';
 import {
+  SCHEMES_DATASET_META,
   SCHEME_CATEGORIES,
   filterSchemes,
   getSchemeText,
@@ -54,6 +56,18 @@ export function SchemesScreen({ navigation, route }) {
       <AppText variant="bodySmall" style={styles.subtitle}>
         {t('schemes.subtitle')}
       </AppText>
+
+      <Card variant="cream" padding="sm" style={styles.noticeCard}>
+        <View style={styles.noticeHeader}>
+          <Ionicons name="information-circle-outline" size={18} color={colors.primary} />
+          <AppText variant="label" color={colors.primary}>
+            {t('schemes.sampleBannerTitle')}
+          </AppText>
+        </View>
+        <AppText variant="caption" color={colors.soilBrown}>
+          {language === 'ta' ? SCHEMES_DATASET_META.disclaimerTa : SCHEMES_DATASET_META.disclaimer}
+        </AppText>
+      </Card>
 
       <SearchBar
         value={query}
@@ -105,7 +119,7 @@ export function SchemesScreen({ navigation, route }) {
             <Card key={scheme.id} variant="elevated" padding="md">
               <View style={styles.cardHeader}>
                 <Badge label={getSchemeText(scheme, 'badge', language)} variant="wheat" />
-                <AppText variant="caption" color={colors.primary} style={styles.benefit}>
+                <AppText variant="caption" color={colors.primary} style={styles.stateText} numberOfLines={1}>
                   {getSchemeText(scheme, 'benefit', language)}
                 </AppText>
               </View>
@@ -115,6 +129,12 @@ export function SchemesScreen({ navigation, route }) {
               <AppText variant="bodySmall" style={styles.cardDescription}>
                 {getSchemeText(scheme, 'summary', language)}
               </AppText>
+              <View style={styles.metaRow}>
+                <Ionicons name="location-outline" size={14} color={colors.textSecondary} />
+                <AppText variant="caption" color={colors.textSecondary} numberOfLines={1} style={styles.metaText}>
+                  {getSchemeText(scheme, 'state', language)}
+                </AppText>
+              </View>
               <View style={styles.buttonRow}>
                 <Button
                   title={t('schemes.openDetails')}
@@ -171,7 +191,16 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   subtitle: {
+    marginBottom: spacing.sm + 4,
+  },
+  noticeCard: {
     marginBottom: spacing.md,
+    gap: spacing.xs,
+  },
+  noticeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   searchBar: {
     marginBottom: spacing.sm + 4,
@@ -206,14 +235,24 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     gap: spacing.sm,
   },
-  benefit: {
-    fontWeight: '700',
+  stateText: {
+    fontWeight: '600',
+    flexShrink: 1,
   },
   cardTitle: {
     marginBottom: spacing.xs,
   },
   cardDescription: {
+    marginBottom: spacing.sm,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
     marginBottom: spacing.md,
+  },
+  metaText: {
+    flex: 1,
   },
   buttonRow: {
     flexDirection: 'row',
