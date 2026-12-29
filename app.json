@@ -42,6 +42,12 @@
           "backgroundColor": "#F6E8D1"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "fde6ee4c-15d6-4ea1-9ae1-f0844dbf8ad2"
+      }
+    },
+    "owner": "swathika_m"
   }
 }
