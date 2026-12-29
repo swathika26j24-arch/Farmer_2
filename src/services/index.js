@@ -7,4 +7,8 @@ export {
   MAX_COMPARE_SCHEMES,
   useCompareSchemes,
 } from './CompareSchemesContext';
-export { GuideProgressProvider, useGuideProgress } from './GuideProgressContext';
+export {
+  DOC_STATUS,
+  GuideProgressProvider,
+  useGuideProgress,
+} from './GuideProgressContext';

@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   Divider,
+  DocumentChecklist,
   FilterChip,
   NavRow,
   ScreenContainer,
@@ -23,7 +24,7 @@ export function GuideScreen({ navigation, route }) {
     isLoaded,
     getSchemeProgress,
     toggleStep,
-    toggleDocument,
+    setDocumentStatus,
     resetSchemeProgress,
     getLastActiveSchemeId,
   } = useGuideProgress();
@@ -192,8 +193,8 @@ export function GuideScreen({ navigation, route }) {
           </AppText>
           <AppText variant="caption" color={colors.harvestCream}>
             {t('guide.docsProgress')
-              .replace('{done}', String(progress.doneDocsCount))
-              .replace('{total}', String(documents.length))}
+              .replace('{done}', String(progress.preparedDocsCount))
+              .replace('{applicable}', String(progress.applicableDocsCount))}
           </AppText>
         </View>
 
@@ -306,38 +307,29 @@ export function GuideScreen({ navigation, route }) {
       >
         <View style={styles.sectionTop}>
           <AppText variant="h2">{t('guide.topicDocuments')}</AppText>
-          <Badge
-            label={`${progress.doneDocsCount}/${documents.length}`}
-            variant={progress.doneDocsCount === documents.length && documents.length > 0 ? 'terracotta' : 'cream'}
-          />
+          <AppText variant="caption" color={colors.textSecondary}>
+            {t('guide.savedLocallyHint')}
+          </AppText>
         </View>
-        <View style={styles.checklist}>
-          {documents.map((doc, idx) => {
-            const done = progress.completedDocs.includes(idx);
-            return (
-              <Pressable
-                key={`${activeScheme.id}-doc-${idx}`}
-                onPress={() => toggleDocument(activeScheme.id, idx)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: done }}
-                style={[styles.checkRow, done && styles.checkRowDone]}
-              >
-                <Ionicons
-                  name={done ? 'checkbox' : 'square-outline'}
-                  size={22}
-                  color={done ? colors.success : colors.textSecondary}
-                />
-                <AppText
-                  variant="bodySmall"
-                  color={colors.soilBrown}
-                  style={[styles.stepText, done && styles.stepTextDone]}
-                >
-                  {doc}
-                </AppText>
-              </Pressable>
-            );
-          })}
-        </View>
+        <DocumentChecklist
+          documents={documents}
+          docStatuses={progress.docStatuses}
+          preparedCount={progress.preparedDocsCount}
+          pendingCount={progress.pendingDocsCount}
+          naCount={progress.naDocsCount}
+          docsPercentage={progress.docsPercentage}
+          onChangeStatus={(docIdx, status) =>
+            setDocumentStatus(activeScheme.id, docIdx, status)
+          }
+          labels={{
+            prepared: t('guide.docStatus.prepared'),
+            pending: t('guide.docStatus.pending'),
+            na: t('guide.docStatus.na'),
+            completionLabel: t('guide.docStatus.completionLabel')
+              .replace('{prepared}', String(progress.preparedDocsCount))
+              .replace('{applicable}', String(progress.applicableDocsCount)),
+          }}
+        />
       </Card>
 
       <Divider verticalSpacing="xs" style={styles.bottomDivider} />

@@ -3,6 +3,7 @@ export { Badge } from './Badge';
 export { Button } from './Button';
 export { Card } from './Card';
 export { Divider } from './Divider';
+export { DocumentChecklist } from './DocumentChecklist';
 export { EmptyState } from './EmptyState';
 export { FilterChip } from './FilterChip';
 export { FilterSheetModal } from './FilterSheetModal';

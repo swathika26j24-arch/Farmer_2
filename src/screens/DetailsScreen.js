@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   Divider,
+  DocumentChecklist,
   ScreenContainer,
   SectionHeader,
 } from '../components';
@@ -40,7 +41,7 @@ export function DetailsScreen({ navigation, route }) {
   const { t, language } = useTranslation();
   const { isSaved, toggleSaved } = useSavedSchemes();
   const { isInCompare } = useCompareSchemes();
-  const { getSchemeProgress } = useGuideProgress();
+  const { getSchemeProgress, setDocumentStatus } = useGuideProgress();
   const scheme =
     route?.params?.scheme ||
     getSchemeById(route?.params?.schemeId) ||
@@ -233,12 +234,31 @@ export function DetailsScreen({ navigation, route }) {
         />
       </Card>
 
-      {/* Required Documents */}
+      {/* Required Documents Checklist (Prepared / Pending / N/A) */}
       <SectionHeader
         title={`${t('details.documentsTitle')} (${documents.length})`}
+        subtitle={t('guide.savedLocallyHint')}
       />
       <Card variant="elevated" padding="md" style={styles.card}>
-        <BulletList items={documents} icon="document-text-outline" />
+        <DocumentChecklist
+          documents={documents}
+          docStatuses={guideProgress.docStatuses}
+          preparedCount={guideProgress.preparedDocsCount}
+          pendingCount={guideProgress.pendingDocsCount}
+          naCount={guideProgress.naDocsCount}
+          docsPercentage={guideProgress.docsPercentage}
+          onChangeStatus={(docIdx, status) =>
+            setDocumentStatus(scheme.id, docIdx, status)
+          }
+          labels={{
+            prepared: t('guide.docStatus.prepared'),
+            pending: t('guide.docStatus.pending'),
+            na: t('guide.docStatus.na'),
+            completionLabel: t('guide.docStatus.completionLabel')
+              .replace('{prepared}', String(guideProgress.preparedDocsCount))
+              .replace('{applicable}', String(guideProgress.applicableDocsCount)),
+          }}
+        />
       </Card>
 
       {/* Application Steps */}

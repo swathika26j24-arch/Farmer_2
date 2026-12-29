@@ -3,14 +3,30 @@ import { getItem, setItem } from './storageService';
 
 const GUIDE_PROGRESS_KEY = 'kisora.guideProgress';
 
+export const DOC_STATUS = {
+  PREPARED: 'prepared',
+  PENDING: 'pending',
+  NOT_APPLICABLE: 'na',
+};
+
+const VALID_DOC_STATUSES = new Set([
+  DOC_STATUS.PREPARED,
+  DOC_STATUS.PENDING,
+  DOC_STATUS.NOT_APPLICABLE,
+]);
+
 const GuideProgressContext = createContext({
   isLoaded: false,
   progressByScheme: {},
   getSchemeProgress: () => ({
     completedSteps: [],
-    completedDocs: [],
+    docStatuses: {},
     doneStepsCount: 0,
-    doneDocsCount: 0,
+    preparedDocsCount: 0,
+    pendingDocsCount: 0,
+    naDocsCount: 0,
+    applicableDocsCount: 0,
+    docsPercentage: 0,
     completedTotal: 0,
     totalItems: 0,
     percentage: 0,
@@ -20,7 +36,7 @@ const GuideProgressContext = createContext({
     updatedAt: null,
   }),
   toggleStep: () => {},
-  toggleDocument: () => {},
+  setDocumentStatus: () => {},
   resetSchemeProgress: () => {},
   getLastActiveSchemeId: () => null,
 });
@@ -32,6 +48,23 @@ function findNextStepIndex(completedSteps, totalSteps) {
     }
   }
   return Math.max(0, totalSteps - 1);
+}
+
+// Normalize legacy completedDocs array to docStatuses map safely
+function normalizeDocStatuses(entry) {
+  const map = {};
+  if (entry?.docStatuses && typeof entry.docStatuses === 'object') {
+    Object.entries(entry.docStatuses).forEach(([key, val]) => {
+      if (VALID_DOC_STATUSES.has(val)) {
+        map[key] = val;
+      }
+    });
+  } else if (Array.isArray(entry?.completedDocs)) {
+    entry.completedDocs.forEach((idx) => {
+      map[String(idx)] = DOC_STATUS.PREPARED;
+    });
+  }
+  return map;
 }
 
 export function GuideProgressProvider({ children }) {
@@ -63,7 +96,7 @@ export function GuideProgressProvider({ children }) {
       return;
     }
     setProgressByScheme((prev) => {
-      const existing = prev[schemeId] || { completedSteps: [], completedDocs: [] };
+      const existing = prev[schemeId] || { completedSteps: [], docStatuses: {} };
       const currentSteps = Array.isArray(existing.completedSteps) ? existing.completedSteps : [];
       const exists = currentSteps.includes(stepIndex);
       const nextSteps = exists
@@ -74,7 +107,7 @@ export function GuideProgressProvider({ children }) {
         ...prev,
         [schemeId]: {
           completedSteps: nextSteps,
-          completedDocs: Array.isArray(existing.completedDocs) ? existing.completedDocs : [],
+          docStatuses: normalizeDocStatuses(existing),
           currentStep: findNextStepIndex(nextSteps, totalSteps),
           updatedAt: new Date().toISOString(),
         },
@@ -84,23 +117,22 @@ export function GuideProgressProvider({ children }) {
     });
   }, []);
 
-  const toggleDocument = useCallback((schemeId, docIndex) => {
-    if (!schemeId) {
+  const setDocumentStatus = useCallback((schemeId, docIndex, status) => {
+    if (!schemeId || !VALID_DOC_STATUSES.has(status)) {
       return;
     }
     setProgressByScheme((prev) => {
-      const existing = prev[schemeId] || { completedSteps: [], completedDocs: [] };
-      const currentDocs = Array.isArray(existing.completedDocs) ? existing.completedDocs : [];
-      const exists = currentDocs.includes(docIndex);
-      const nextDocs = exists
-        ? currentDocs.filter((idx) => idx !== docIndex)
-        : [...currentDocs, docIndex].sort((a, b) => a - b);
+      const existing = prev[schemeId] || { completedSteps: [], docStatuses: {} };
+      const docStatuses = {
+        ...normalizeDocStatuses(existing),
+        [String(docIndex)]: status,
+      };
 
       const next = {
         ...prev,
         [schemeId]: {
           completedSteps: Array.isArray(existing.completedSteps) ? existing.completedSteps : [],
-          completedDocs: nextDocs,
+          docStatuses,
           currentStep: existing.currentStep || 0,
           updatedAt: new Date().toISOString(),
         },
@@ -131,27 +163,55 @@ export function GuideProgressProvider({ children }) {
       const completedSteps = Array.isArray(entry.completedSteps)
         ? entry.completedSteps.filter((idx) => idx >= 0 && idx < totalSteps)
         : [];
-      const completedDocs = Array.isArray(entry.completedDocs)
-        ? entry.completedDocs.filter((idx) => idx >= 0 && idx < totalDocs)
-        : [];
+      const docStatuses = normalizeDocStatuses(entry);
+
+      let preparedDocsCount = 0;
+      let pendingDocsCount = 0;
+      let naDocsCount = 0;
+
+      for (let i = 0; i < totalDocs; i += 1) {
+        const status = docStatuses[String(i)] || DOC_STATUS.PENDING;
+        if (status === DOC_STATUS.PREPARED) {
+          preparedDocsCount += 1;
+        } else if (status === DOC_STATUS.NOT_APPLICABLE) {
+          naDocsCount += 1;
+        } else {
+          pendingDocsCount += 1;
+        }
+      }
+
+      const applicableDocsCount = Math.max(0, totalDocs - naDocsCount);
+      const docsPercentage =
+        totalDocs === 0
+          ? 0
+          : applicableDocsCount === 0
+            ? 100
+            : Math.round((preparedDocsCount / applicableDocsCount) * 100);
 
       const doneStepsCount = completedSteps.length;
-      const doneDocsCount = completedDocs.length;
-      const completedTotal = doneStepsCount + doneDocsCount;
-      const totalItems = totalSteps + totalDocs;
+      const completedTotal = doneStepsCount + preparedDocsCount;
+      const totalItems = totalSteps + applicableDocsCount;
       const percentage = totalItems > 0 ? Math.round((completedTotal / totalItems) * 100) : 0;
       const nextStepIndex = findNextStepIndex(completedSteps, totalSteps);
 
+      const hasExplicitDocUpdate = Object.keys(docStatuses).some(
+        (key) => Number(key) >= 0 && Number(key) < totalDocs
+      );
+
       return {
         completedSteps,
-        completedDocs,
+        docStatuses,
         doneStepsCount,
-        doneDocsCount,
+        preparedDocsCount,
+        pendingDocsCount,
+        naDocsCount,
+        applicableDocsCount,
+        docsPercentage,
         completedTotal,
         totalItems,
         percentage,
         nextStepIndex,
-        isStarted: completedTotal > 0,
+        isStarted: doneStepsCount > 0 || hasExplicitDocUpdate,
         isCompleted: totalItems > 0 && completedTotal === totalItems,
         updatedAt: entry.updatedAt || null,
       };
@@ -166,8 +226,9 @@ export function GuideProgressProvider({ children }) {
           return false;
         }
         const stepsCount = Array.isArray(data?.completedSteps) ? data.completedSteps.length : 0;
-        const docsCount = Array.isArray(data?.completedDocs) ? data.completedDocs.length : 0;
-        return stepsCount + docsCount > 0 && data?.updatedAt;
+        const docsMap = normalizeDocStatuses(data);
+        const docsTouched = Object.keys(docsMap).length > 0;
+        return (stepsCount > 0 || docsTouched) && data?.updatedAt;
       });
       if (entries.length === 0) {
         return null;
@@ -184,7 +245,7 @@ export function GuideProgressProvider({ children }) {
       progressByScheme,
       getSchemeProgress,
       toggleStep,
-      toggleDocument,
+      setDocumentStatus,
       resetSchemeProgress,
       getLastActiveSchemeId,
     }),
@@ -193,7 +254,7 @@ export function GuideProgressProvider({ children }) {
       progressByScheme,
       getSchemeProgress,
       toggleStep,
-      toggleDocument,
+      setDocumentStatus,
       resetSchemeProgress,
       getLastActiveSchemeId,
     ]
