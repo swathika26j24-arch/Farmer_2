@@ -1,18 +1,25 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import * as Localization from 'expo-localization';
 import en from './en';
-import { getItem, setItem } from '../services/storageService';
-
-const LANGUAGE_STORAGE_KEY = 'kisora.language';
+import ta from './ta';
+import { getSavedLanguage, setSavedLanguage } from '../services/preferencesService';
 
 const dictionaries = {
   en,
+  ta,
 };
+
+export const LANGUAGE_OPTIONS = [
+  { code: 'en', label: 'English', nativeLabel: 'English' },
+  { code: 'ta', label: 'Tamil', nativeLabel: 'தமிழ்' },
+];
 
 const LanguageContext = createContext({
   language: 'en',
-  setLanguage: () => {},
+  isLanguageLoaded: false,
+  setLanguage: async () => {},
   t: (key) => key,
+  availableLanguages: ['en', 'ta'],
 });
 
 function resolveKey(dictionary, key) {
@@ -35,13 +42,17 @@ function getInitialLocale() {
 
 export function LanguageProvider({ children }) {
   const [language, setLanguageState] = useState(getInitialLocale);
+  const [isLanguageLoaded, setIsLanguageLoaded] = useState(false);
 
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const saved = await getItem(LANGUAGE_STORAGE_KEY);
+      const saved = await getSavedLanguage();
       if (mounted && saved && dictionaries[saved]) {
         setLanguageState(saved);
+      }
+      if (mounted) {
+        setIsLanguageLoaded(true);
       }
     })();
     return () => {
@@ -54,7 +65,7 @@ export function LanguageProvider({ children }) {
       return;
     }
     setLanguageState(nextLanguage);
-    await setItem(LANGUAGE_STORAGE_KEY, nextLanguage);
+    await setSavedLanguage(nextLanguage);
   };
 
   const value = useMemo(() => {
@@ -62,11 +73,12 @@ export function LanguageProvider({ children }) {
     const t = (key) => resolveKey(dictionary, key) ?? resolveKey(dictionaries.en, key) ?? key;
     return {
       language,
+      isLanguageLoaded,
       setLanguage,
       t,
       availableLanguages: Object.keys(dictionaries),
     };
-  }, [language]);
+  }, [language, isLanguageLoaded]);
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }

@@ -1,7 +1,53 @@
 const en = {
   app: {
     name: 'Kisora',
-    tagline: 'JavaScript-only Expo React Native starter ready to build.',
+    tagline: 'Discover, check eligibility, and compare farming schemes.',
+  },
+  splash: {
+    subtitle: 'Smart Scheme Companion',
+    loading: 'Preparing your experience...',
+  },
+  onboarding: {
+    skip: 'Skip',
+    next: 'Next',
+    getStarted: 'Get Started',
+    languageToggleLabel: 'Language',
+    slides: {
+      discovery: {
+        badge: 'Step 1 of 3',
+        title: 'Discover Farming Schemes',
+        description:
+          'Browse government grants, subsidies, crop insurance, and equipment support curated in one clear place.',
+        previewOneTitle: 'PM-KISAN Support',
+        previewOneTag: 'Income Aid',
+        previewTwoTitle: 'Crop Insurance',
+        previewTwoTag: 'Protection',
+        previewThreeTitle: 'Drip Irrigation',
+        previewThreeTag: 'Subsidy',
+      },
+      eligibility: {
+        badge: 'Step 2 of 3',
+        title: 'Check Your Eligibility',
+        description:
+          'Answer a few simple details about your land, crop, and region to instantly spot schemes that fit you.',
+        checkOne: 'Small & marginal farmers',
+        checkTwo: 'Land record verified',
+        checkThree: 'Active seasonal crop',
+        matchBadge: 'Eligible Match',
+      },
+      comparison: {
+        badge: 'Step 3 of 3',
+        title: 'Compare Side by Side',
+        description:
+          'Compare benefits, subsidy amounts, documents needed, and deadlines so you pick the best option fast.',
+        leftTitle: 'Scheme A',
+        leftBenefit: 'Up to 60% Subsidy',
+        leftDocs: '3 Documents',
+        rightTitle: 'Scheme B',
+        rightBenefit: 'Up to 45% Subsidy',
+        rightDocs: '2 Documents',
+      },
+    },
   },
   tabs: {
     home: 'Home',
@@ -98,9 +144,12 @@ const en = {
   },
   settings: {
     title: 'Settings',
-    subtitle: 'Manage preferences and verify app setup.',
+    subtitle: 'Manage language, local preferences, and app setup.',
     languageLabel: 'Active Language',
     storageStatusLabel: 'Local Storage',
+    onboardingStatusLabel: 'Onboarding',
+    onboardingDone: 'Completed',
+    replayOnboarding: 'Replay Onboarding',
     versionLabel: 'App Version',
     ready: 'Ready',
     openHelp: 'Help & Support',

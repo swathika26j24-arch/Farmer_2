@@ -1,3 +1,5 @@
+export { SplashScreen } from './SplashScreen';
+export { OnboardingScreen } from './OnboardingScreen';
 export { HomeScreen } from './HomeScreen';
 export { SchemesScreen } from './SchemesScreen';
 export { DetailsScreen } from './DetailsScreen';

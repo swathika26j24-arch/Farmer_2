@@ -4,6 +4,7 @@ export { Button } from './Button';
 export { Card } from './Card';
 export { Divider } from './Divider';
 export { IconBadge } from './IconBadge';
+export { LanguageToggle } from './LanguageToggle';
 export { NavRow } from './NavRow';
 export { PrimaryButton } from './PrimaryButton';
 export { ScreenContainer } from './ScreenContainer';
