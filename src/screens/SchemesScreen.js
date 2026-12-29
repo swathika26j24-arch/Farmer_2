@@ -380,7 +380,7 @@ export function SchemesScreen({ navigation, route }) {
           <Pressable
             onPress={() => setFilterModalVisible(true)}
             accessibilityRole="button"
-            accessibilityLabel={t('filters.title')}
+            accessibilityLabel={t('filters.sheetTitle')}
             accessibilityState={{ selected: activeFilterCount > 0 }}
             style={({ pressed }) => [
               styles.filterBtn,
