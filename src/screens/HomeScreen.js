@@ -1,11 +1,19 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { NavRow, ScreenContainer } from '../components';
+import { StyleSheet, View } from 'react-native';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  IconBadge,
+  NavRow,
+  ScreenContainer,
+  SectionHeader,
+} from '../components';
 import { appInfo } from '../data';
 import { ROUTES } from '../navigation/routes';
 import { useTranslation } from '../translations';
-import { colors, radius, spacing, typography } from '../theme';
+import { colors, spacing } from '../theme';
 
 export function HomeScreen({ navigation }) {
   const { t } = useTranslation();
@@ -23,86 +31,65 @@ export function HomeScreen({ navigation }) {
   ];
 
   return (
-    <ScreenContainer>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.heroCard}>
-          <View style={styles.iconBadge}>
-            <Ionicons name="leaf" size={28} color={colors.white} />
-          </View>
-          <Text style={styles.title}>{t('home.welcome')}</Text>
-          <Text style={styles.subtitle}>{t('home.subtitle')}</Text>
-          <Text style={styles.meta}>
-            {appInfo.name} v{appInfo.version}
-          </Text>
+    <ScreenContainer scrollable>
+      <Card variant="accent" padding="lg" style={styles.heroCard}>
+        <View style={styles.heroHeader}>
+          <IconBadge name="leaf" variant="wheat" size="md" />
+          <Badge label={`${appInfo.name} v${appInfo.version}`} variant="wheat" />
         </View>
-
-        <Text style={styles.sectionTitle}>{t('home.quickActionsTitle')}</Text>
-
-        <View style={styles.card}>
-          {quickLinks.map((item) => (
-            <NavRow
-              key={item.key}
-              icon={item.icon}
-              label={item.label}
-              onPress={() => navigation.navigate(item.route)}
-            />
-          ))}
+        <AppText variant="h1" color={colors.white} style={styles.heroTitle}>
+          {t('home.welcome')}
+        </AppText>
+        <AppText variant="body" color={colors.harvestCream} style={styles.heroSubtitle}>
+          {t('home.subtitle')}
+        </AppText>
+        <View style={styles.heroActions}>
+          <Button
+            title={t('home.openSchemes')}
+            variant="secondary"
+            size="sm"
+            rightIcon="arrow-forward"
+            onPress={() => navigation.navigate(ROUTES.SCHEMES)}
+            fullWidth={false}
+          />
         </View>
-      </ScrollView>
+      </Card>
+
+      <SectionHeader title={t('home.quickActionsTitle')} />
+
+      <Card padding="none">
+        {quickLinks.map((item, index) => (
+          <NavRow
+            key={item.key}
+            icon={item.icon}
+            label={item.label}
+            showDivider={index < quickLinks.length - 1}
+            onPress={() => navigation.navigate(item.route)}
+          />
+        ))}
+      </Card>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollContent: {
-    paddingBottom: spacing.xl,
-  },
   heroCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
     marginBottom: spacing.lg,
   },
-  iconBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.md,
-    backgroundColor: colors.primary,
+  heroHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     marginBottom: spacing.md,
   },
-  title: {
-    fontSize: typography.sizes.xl,
-    fontWeight: typography.weights.bold,
-    color: colors.text,
+  heroTitle: {
     marginBottom: spacing.xs,
   },
-  subtitle: {
-    fontSize: typography.sizes.md,
-    color: colors.textSecondary,
-    lineHeight: 22,
-    marginBottom: spacing.sm,
+  heroSubtitle: {
+    marginBottom: spacing.md,
   },
-  meta: {
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.medium,
-    color: colors.primary,
-  },
-  sectionTitle: {
-    fontSize: typography.sizes.lg,
-    fontWeight: typography.weights.semibold,
-    color: colors.text,
-    marginBottom: spacing.sm,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
+  heroActions: {
+    flexDirection: 'row',
   },
 });
 

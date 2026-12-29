@@ -1,24 +1,42 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { NavRow, PrimaryButton, ScreenContainer } from '../components';
+import { StyleSheet, View } from 'react-native';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  NavRow,
+  ScreenContainer,
+  SectionHeader,
+} from '../components';
 import { ROUTES } from '../navigation/routes';
 import { useTranslation } from '../translations';
-import { colors, radius, spacing, typography } from '../theme';
+import { spacing } from '../theme';
 
 export function SchemesScreen({ navigation }) {
   const { t } = useTranslation();
 
   return (
-    <ScreenContainer>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>{t('schemes.title')}</Text>
-        <Text style={styles.subtitle}>{t('schemes.subtitle')}</Text>
+    <ScreenContainer scrollable>
+      <AppText variant="h1" style={styles.title}>
+        {t('schemes.title')}
+      </AppText>
+      <AppText variant="body" style={styles.subtitle}>
+        {t('schemes.subtitle')}
+      </AppText>
 
-        <View style={styles.previewCard}>
-          <Text style={styles.cardTitle}>{t('schemes.sampleTitle')}</Text>
-          <Text style={styles.cardDescription}>{t('schemes.sampleDescription')}</Text>
-          <PrimaryButton
+      <Card variant="elevated" padding="lg" style={styles.previewCard}>
+        <Badge label={t('screens.schemes')} variant="wheat" style={styles.badge} />
+        <AppText variant="h2" style={styles.cardTitle}>
+          {t('schemes.sampleTitle')}
+        </AppText>
+        <AppText variant="bodySmall" style={styles.cardDescription}>
+          {t('schemes.sampleDescription')}
+        </AppText>
+        <View style={styles.buttonRow}>
+          <Button
             title={t('schemes.openDetails')}
+            rightIcon="arrow-forward"
             onPress={() =>
               navigation.navigate(ROUTES.DETAILS, {
                 schemeId: 'sample-1',
@@ -26,67 +44,49 @@ export function SchemesScreen({ navigation }) {
               })
             }
           />
-        </View>
-
-        <View style={styles.listCard}>
-          <NavRow
-            icon="git-compare-outline"
-            label={t('schemes.openCompare')}
+          <Button
+            title={t('schemes.openCompare')}
+            variant="outline"
+            leftIcon="git-compare-outline"
             onPress={() => navigation.navigate(ROUTES.COMPARE)}
           />
-          <NavRow
-            icon="book-outline"
-            label={t('schemes.openGuide')}
-            onPress={() => navigation.navigate(ROUTES.GUIDE)}
-          />
         </View>
-      </ScrollView>
+      </Card>
+
+      <SectionHeader title={t('screens.guide')} />
+      <Card padding="none">
+        <NavRow
+          icon="book-outline"
+          label={t('schemes.openGuide')}
+          showDivider={false}
+          onPress={() => navigation.navigate(ROUTES.GUIDE)}
+        />
+      </Card>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollContent: {
-    paddingBottom: spacing.xl,
-  },
   title: {
-    fontSize: typography.sizes.xl,
-    fontWeight: typography.weights.bold,
-    color: colors.text,
     marginBottom: spacing.xs,
   },
   subtitle: {
-    fontSize: typography.sizes.md,
-    color: colors.textSecondary,
-    lineHeight: 22,
     marginBottom: spacing.lg,
   },
   previewCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
     marginBottom: spacing.lg,
   },
+  badge: {
+    marginBottom: spacing.sm,
+  },
   cardTitle: {
-    fontSize: typography.sizes.lg,
-    fontWeight: typography.weights.semibold,
-    color: colors.text,
     marginBottom: spacing.xs,
   },
   cardDescription: {
-    fontSize: typography.sizes.sm,
-    color: colors.textSecondary,
-    lineHeight: 20,
     marginBottom: spacing.md,
   },
-  listCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
+  buttonRow: {
+    gap: spacing.sm,
   },
 });
 

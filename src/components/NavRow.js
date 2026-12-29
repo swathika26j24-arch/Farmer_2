@@ -1,22 +1,38 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, spacing, typography } from '../theme';
+import { colors, spacing } from '../theme';
+import { AppText } from './AppText';
+import { IconBadge } from './IconBadge';
 
-export function NavRow({ icon, label, description, onPress }) {
+export function NavRow({
+  icon,
+  label,
+  description,
+  onPress,
+  iconVariant = 'cream',
+  showDivider = true,
+  rightElement,
+}) {
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.row,
+        showDivider && styles.divider,
+        pressed && styles.pressed,
+      ]}
     >
-      <View style={styles.iconWrap}>
-        <Ionicons name={icon} size={20} color={colors.primary} />
-      </View>
+      {icon ? <IconBadge name={icon} variant={iconVariant} size="sm" /> : null}
       <View style={styles.textWrap}>
-        <Text style={styles.label}>{label}</Text>
-        {description ? <Text style={styles.description}>{description}</Text> : null}
+        <AppText variant="h3">{label}</AppText>
+        {description ? (
+          <AppText variant="caption" style={styles.description}>
+            {description}
+          </AppText>
+        ) : null}
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+      {rightElement || <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />}
     </Pressable>
   );
 }
@@ -28,32 +44,19 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm + 4,
     paddingHorizontal: spacing.md,
     backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
     gap: spacing.sm + 4,
   },
-  pressed: {
-    backgroundColor: colors.background,
+  divider: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.divider,
   },
-  iconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
+  pressed: {
+    backgroundColor: colors.secondarySoft,
   },
   textWrap: {
     flex: 1,
   },
-  label: {
-    fontSize: typography.sizes.md,
-    fontWeight: typography.weights.semibold,
-    color: colors.text,
-  },
   description: {
-    fontSize: typography.sizes.xs,
-    color: colors.textSecondary,
     marginTop: 2,
   },
 });

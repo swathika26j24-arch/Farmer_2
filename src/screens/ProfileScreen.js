@@ -1,20 +1,24 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { NavRow, ScreenContainer } from '../components';
+import { StyleSheet } from 'react-native';
+import { AppText, Card, NavRow, ScreenContainer, SectionHeader } from '../components';
 import { ROUTES } from '../navigation/routes';
 import { useTranslation } from '../translations';
-import { colors, radius, spacing, typography } from '../theme';
+import { spacing } from '../theme';
 
 export function ProfileScreen({ navigation }) {
   const { t } = useTranslation();
 
   return (
-    <ScreenContainer>
-      <Text style={styles.title}>{t('profile.title')}</Text>
-      <Text style={styles.subtitle}>{t('profile.subtitle')}</Text>
+    <ScreenContainer scrollable>
+      <AppText variant="h1" style={styles.title}>
+        {t('profile.title')}
+      </AppText>
+      <AppText variant="body" style={styles.subtitle}>
+        {t('profile.subtitle')}
+      </AppText>
 
-      <Text style={styles.sectionTitle}>{t('profile.menuTitle')}</Text>
-      <View style={styles.card}>
+      <SectionHeader title={t('profile.menuTitle')} />
+      <Card padding="none">
         <NavRow
           icon="bookmark-outline"
           label={t('profile.saved')}
@@ -33,38 +37,20 @@ export function ProfileScreen({ navigation }) {
         <NavRow
           icon="help-circle-outline"
           label={t('profile.help')}
+          showDivider={false}
           onPress={() => navigation.navigate(ROUTES.HELP)}
         />
-      </View>
+      </Card>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
   title: {
-    fontSize: typography.sizes.xl,
-    fontWeight: typography.weights.bold,
-    color: colors.text,
     marginBottom: spacing.xs,
   },
   subtitle: {
-    fontSize: typography.sizes.md,
-    color: colors.textSecondary,
-    lineHeight: 22,
     marginBottom: spacing.lg,
-  },
-  sectionTitle: {
-    fontSize: typography.sizes.md,
-    fontWeight: typography.weights.semibold,
-    color: colors.textSecondary,
-    marginBottom: spacing.sm,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
   },
 });
 

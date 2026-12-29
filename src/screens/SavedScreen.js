@@ -1,19 +1,23 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { NavRow, PrimaryButton, ScreenContainer } from '../components';
+import { StyleSheet } from 'react-native';
+import { AppText, Button, Card, NavRow, ScreenContainer } from '../components';
 import { ROUTES } from '../navigation/routes';
 import { useTranslation } from '../translations';
-import { colors, radius, spacing, typography } from '../theme';
+import { spacing } from '../theme';
 
 export function SavedScreen({ navigation }) {
   const { t } = useTranslation();
 
   return (
-    <ScreenContainer>
-      <Text style={styles.title}>{t('saved.title')}</Text>
-      <Text style={styles.subtitle}>{t('saved.subtitle')}</Text>
+    <ScreenContainer scrollable>
+      <AppText variant="h1" style={styles.title}>
+        {t('saved.title')}
+      </AppText>
+      <AppText variant="body" style={styles.subtitle}>
+        {t('saved.subtitle')}
+      </AppText>
 
-      <View style={styles.card}>
+      <Card padding="none" style={styles.card}>
         <NavRow
           icon="document-text-outline"
           label={t('saved.openDetails')}
@@ -26,14 +30,15 @@ export function SavedScreen({ navigation }) {
         <NavRow
           icon="time-outline"
           label={t('saved.openHistory')}
+          showDivider={false}
           onPress={() => navigation.navigate(ROUTES.HISTORY)}
         />
-      </View>
+      </Card>
 
-      <PrimaryButton
+      <Button
         title={t('saved.browseSchemes')}
+        variant="primary"
         onPress={() => navigation.navigate(ROUTES.SCHEMES)}
-        style={styles.button}
       />
     </ScreenContainer>
   );
@@ -41,27 +46,13 @@ export function SavedScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   title: {
-    fontSize: typography.sizes.xl,
-    fontWeight: typography.weights.bold,
-    color: colors.text,
     marginBottom: spacing.xs,
   },
   subtitle: {
-    fontSize: typography.sizes.md,
-    color: colors.textSecondary,
-    lineHeight: 22,
     marginBottom: spacing.lg,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
     marginBottom: spacing.lg,
-  },
-  button: {
-    marginTop: spacing.xs,
   },
 });
 

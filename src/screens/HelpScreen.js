@@ -1,19 +1,23 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { NavRow, ScreenContainer } from '../components';
+import { StyleSheet } from 'react-native';
+import { AppText, Card, NavRow, ScreenContainer } from '../components';
 import { ROUTES } from '../navigation/routes';
 import { useTranslation } from '../translations';
-import { colors, radius, spacing, typography } from '../theme';
+import { spacing } from '../theme';
 
 export function HelpScreen({ navigation }) {
   const { t } = useTranslation();
 
   return (
-    <ScreenContainer>
-      <Text style={styles.title}>{t('help.title')}</Text>
-      <Text style={styles.subtitle}>{t('help.subtitle')}</Text>
+    <ScreenContainer scrollable>
+      <AppText variant="h1" style={styles.title}>
+        {t('help.title')}
+      </AppText>
+      <AppText variant="body" style={styles.subtitle}>
+        {t('help.subtitle')}
+      </AppText>
 
-      <View style={styles.card}>
+      <Card padding="none">
         <NavRow
           icon="book-outline"
           label={t('help.openGuide')}
@@ -22,32 +26,20 @@ export function HelpScreen({ navigation }) {
         <NavRow
           icon="settings-outline"
           label={t('help.openSettings')}
+          showDivider={false}
           onPress={() => navigation.navigate(ROUTES.SETTINGS)}
         />
-      </View>
+      </Card>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
   title: {
-    fontSize: typography.sizes.xl,
-    fontWeight: typography.weights.bold,
-    color: colors.text,
     marginBottom: spacing.xs,
   },
   subtitle: {
-    fontSize: typography.sizes.md,
-    color: colors.textSecondary,
-    lineHeight: 22,
     marginBottom: spacing.lg,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
   },
 });
 

@@ -1,34 +1,39 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { NavRow, PrimaryButton, ScreenContainer } from '../components';
+import { StyleSheet } from 'react-native';
+import { AppText, Button, Card, NavRow, ScreenContainer } from '../components';
 import { ROUTES } from '../navigation/routes';
 import { useTranslation } from '../translations';
-import { colors, radius, spacing, typography } from '../theme';
+import { spacing } from '../theme';
 
 export function EligibilityScreen({ navigation }) {
   const { t } = useTranslation();
 
   return (
-    <ScreenContainer>
-      <Text style={styles.title}>{t('eligibility.title')}</Text>
-      <Text style={styles.subtitle}>{t('eligibility.subtitle')}</Text>
+    <ScreenContainer scrollable>
+      <AppText variant="h1" style={styles.title}>
+        {t('eligibility.title')}
+      </AppText>
+      <AppText variant="body" style={styles.subtitle}>
+        {t('eligibility.subtitle')}
+      </AppText>
 
-      <View style={styles.card}>
+      <Card padding="none" style={styles.card}>
         <NavRow
           icon="document-text-outline"
           label={t('eligibility.openDetails')}
+          showDivider={false}
           onPress={() =>
             navigation.navigate(ROUTES.DETAILS, {
               title: t('schemes.sampleTitle'),
             })
           }
         />
-      </View>
+      </Card>
 
-      <PrimaryButton
+      <Button
         title={t('eligibility.browseSchemes')}
+        variant="primary"
         onPress={() => navigation.navigate(ROUTES.SCHEMES)}
-        style={styles.button}
       />
     </ScreenContainer>
   );
@@ -36,27 +41,13 @@ export function EligibilityScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   title: {
-    fontSize: typography.sizes.xl,
-    fontWeight: typography.weights.bold,
-    color: colors.text,
     marginBottom: spacing.xs,
   },
   subtitle: {
-    fontSize: typography.sizes.md,
-    color: colors.textSecondary,
-    lineHeight: 22,
     marginBottom: spacing.lg,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
     marginBottom: spacing.lg,
-  },
-  button: {
-    marginTop: spacing.xs,
   },
 });
 

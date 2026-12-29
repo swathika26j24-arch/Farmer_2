@@ -17,7 +17,7 @@ import {
   SettingsScreen,
 } from '../screens';
 import { useTranslation } from '../translations';
-import { colors } from '../theme';
+import { colors, typography } from '../theme';
 import { ROUTES } from './routes';
 
 const Stack = createNativeStackNavigator();
@@ -32,6 +32,7 @@ const navigationTheme = {
     card: colors.surface,
     text: colors.text,
     border: colors.border,
+    notification: colors.secondary,
   },
 };
 
@@ -49,14 +50,28 @@ function MainTabs() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
-        headerStyle: { backgroundColor: colors.surface },
+        headerStyle: {
+          backgroundColor: colors.surface,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
+        },
+        headerTitleStyle: {
+          color: colors.text,
+          fontSize: typography.sizes.lg,
+          fontWeight: typography.weights.bold,
+        },
         headerTintColor: colors.text,
         headerShadowVisible: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
+        tabBarLabelStyle: {
+          fontSize: typography.sizes.xs,
+          fontWeight: typography.weights.medium,
+        },
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
+          borderTopWidth: 1,
         },
         tabBarIcon: ({ focused, color, size }) => {
           const icons = TAB_ICONS[route.name] || { active: 'ellipse', inactive: 'ellipse-outline' };
@@ -97,9 +112,15 @@ export function AppNavigator() {
       <Stack.Navigator
         screenOptions={{
           headerStyle: { backgroundColor: colors.surface },
-          headerTintColor: colors.text,
+          headerTitleStyle: {
+            color: colors.text,
+            fontSize: typography.sizes.lg,
+            fontWeight: typography.weights.bold,
+          },
+          headerTintColor: colors.primary,
           headerShadowVisible: false,
           headerBackButtonDisplayMode: 'minimal',
+          contentStyle: { backgroundColor: colors.background },
         }}
       >
         <Stack.Screen

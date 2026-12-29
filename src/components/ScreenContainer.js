@@ -1,12 +1,30 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing } from '../theme';
 
-export function ScreenContainer({ children, style, edges = ['left', 'right'] }) {
+export function ScreenContainer({
+  children,
+  style,
+  contentStyle,
+  scrollable = false,
+  padded = true,
+  edges = ['left', 'right'],
+}) {
+  const paddingStyle = padded ? styles.padded : null;
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={edges}>
-      <View style={[styles.content, style]}>{children}</View>
+    <SafeAreaView style={[styles.safeArea, style]} edges={edges}>
+      {scrollable ? (
+        <ScrollView
+          contentContainerStyle={[styles.scrollContent, paddingStyle, contentStyle]}
+          showsVerticalScrollIndicator={false}
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={[styles.content, paddingStyle, contentStyle]}>{children}</View>
+      )}
     </SafeAreaView>
   );
 }
@@ -18,6 +36,12 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: spacing.xl,
+  },
+  padded: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
   },

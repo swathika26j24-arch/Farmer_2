@@ -1,16 +1,29 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { NavRow, ScreenContainer } from '../components';
+import { StyleSheet, View } from 'react-native';
+import {
+  AppText,
+  Badge,
+  Card,
+  Divider,
+  NavRow,
+  ScreenContainer,
+} from '../components';
 import { appInfo } from '../data';
 import { ROUTES } from '../navigation/routes';
 import { useTranslation } from '../translations';
-import { colors, radius, spacing, typography } from '../theme';
+import { colors, spacing } from '../theme';
 
-function InfoRow({ label, value }) {
+function InfoRow({ label, value, badge = false }) {
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
+      <AppText variant="h3">{label}</AppText>
+      {badge ? (
+        <Badge label={value} variant="wheat" />
+      ) : (
+        <AppText variant="h3" color={colors.primary}>
+          {value}
+        </AppText>
+      )}
     </View>
   );
 }
@@ -19,53 +32,43 @@ export function SettingsScreen({ navigation }) {
   const { t, language } = useTranslation();
 
   return (
-    <ScreenContainer>
-      <Text style={styles.title}>{t('settings.title')}</Text>
-      <Text style={styles.subtitle}>{t('settings.subtitle')}</Text>
+    <ScreenContainer scrollable>
+      <AppText variant="h1" style={styles.title}>
+        {t('settings.title')}
+      </AppText>
+      <AppText variant="body" style={styles.subtitle}>
+        {t('settings.subtitle')}
+      </AppText>
 
-      <View style={styles.card}>
+      <Card padding="none" style={styles.card}>
         <InfoRow label={t('settings.languageLabel')} value={language.toUpperCase()} />
-        <InfoRow label={t('settings.storageStatusLabel')} value={t('settings.ready')} />
+        <Divider />
+        <InfoRow label={t('settings.storageStatusLabel')} value={t('settings.ready')} badge />
+        <Divider />
         <InfoRow label={t('settings.versionLabel')} value={appInfo.version} />
-      </View>
+      </Card>
 
-      <View style={styles.navCard}>
+      <Card padding="none">
         <NavRow
           icon="help-circle-outline"
           label={t('settings.openHelp')}
+          showDivider={false}
           onPress={() => navigation.navigate(ROUTES.HELP)}
         />
-      </View>
+      </Card>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
   title: {
-    fontSize: typography.sizes.xl,
-    fontWeight: typography.weights.bold,
-    color: colors.text,
     marginBottom: spacing.xs,
   },
   subtitle: {
-    fontSize: typography.sizes.md,
-    color: colors.textSecondary,
     marginBottom: spacing.lg,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
     marginBottom: spacing.lg,
-  },
-  navCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
   },
   row: {
     flexDirection: 'row',
@@ -73,18 +76,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  label: {
-    fontSize: typography.sizes.md,
-    color: colors.text,
-    fontWeight: typography.weights.medium,
-  },
-  value: {
-    fontSize: typography.sizes.md,
-    color: colors.primary,
-    fontWeight: typography.weights.semibold,
   },
 });
 
