@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   AppText,
@@ -7,21 +7,39 @@ import {
   Button,
   Card,
   Divider,
+  FilterChip,
   LanguageToggle,
   NavRow,
   ScreenContainer,
   SectionHeader,
 } from '../components';
-import { appInfo, getSchemeById, getSchemeText } from '../data';
+import {
+  ELIGIBILITY_STORAGE_KEY,
+  appInfo,
+  getSchemeById,
+  getSchemeText,
+} from '../data';
 import { ROUTES } from '../navigation/routes';
-import { REMINDER_TYPES, usePreferences, useReminders } from '../services';
+import {
+  REMINDER_TYPES,
+  USER_STATE_OPTIONS,
+  storageService,
+  useCompareSchemes,
+  useGuideProgress,
+  useHistory,
+  usePreferences,
+  useReminders,
+  useSavedSchemes,
+} from '../services';
 import { useTranslation } from '../translations';
 import { colors, spacing } from '../theme';
 
 function InfoRow({ label, value, badge = false, badgeVariant = 'wheat' }) {
   return (
     <View style={styles.row}>
-      <AppText variant="h3">{label}</AppText>
+      <AppText variant="h3" style={styles.rowLabel}>
+        {label}
+      </AppText>
       {badge ? (
         <Badge label={value} variant={badgeVariant} />
       ) : (
@@ -29,6 +47,28 @@ function InfoRow({ label, value, badge = false, badgeVariant = 'wheat' }) {
           {value}
         </AppText>
       )}
+    </View>
+  );
+}
+
+function ToggleRow({ label, description, value, onValueChange, disabled = false }) {
+  return (
+    <View style={styles.row}>
+      <View style={styles.toggleTextWrap}>
+        <AppText variant="h3">{label}</AppText>
+        {description ? (
+          <AppText variant="caption" color={colors.textSecondary}>
+            {description}
+          </AppText>
+        ) : null}
+      </View>
+      <Switch
+        value={Boolean(value)}
+        onValueChange={onValueChange}
+        disabled={disabled}
+        trackColor={{ false: colors.border, true: colors.primary }}
+        thumbColor={colors.white}
+      />
     </View>
   );
 }
@@ -50,7 +90,17 @@ function formatDate(iso, language) {
 
 export function SettingsScreen({ navigation }) {
   const { t, language } = useTranslation();
-  const { onboardingCompleted, replayOnboarding } = usePreferences();
+  const {
+    onboardingCompleted,
+    settings,
+    updateSetting,
+    resetSettings,
+    replayOnboarding,
+  } = usePreferences();
+  const { savedIds, clearSaved } = useSavedSchemes();
+  const { history, clearHistory } = useHistory();
+  const { compareIds, clearCompare } = useCompareSchemes();
+  const { progressByScheme, resetAllProgress } = useGuideProgress();
   const {
     reminders,
     permissionStatus,
@@ -58,6 +108,19 @@ export function SettingsScreen({ navigation }) {
     cancelReminder,
     cancelAllReminders,
   } = useReminders();
+
+  const guideCount = Object.keys(progressByScheme || {}).length;
+
+  const confirmDestructive = (title, body, onConfirm, confirmLabel) => {
+    Alert.alert(title, body, [
+      { text: t('saved.cancel'), style: 'cancel' },
+      {
+        text: confirmLabel || t('settings.confirmAction'),
+        style: 'destructive',
+        onPress: onConfirm,
+      },
+    ]);
+  };
 
   const permissionBadgeLabel =
     permissionStatus === 'granted'
@@ -75,18 +138,21 @@ export function SettingsScreen({ navigation }) {
         ? 'soft'
         : 'outline';
 
-  const handleCancelAll = () => {
-    Alert.alert(
-      t('reminders.cancelConfirmTitle'),
-      t('reminders.cancelConfirmBody'),
-      [
-        { text: t('saved.cancel'), style: 'cancel' },
-        {
-          text: t('reminders.cancelAllButton'),
-          style: 'destructive',
-          onPress: cancelAllReminders,
-        },
-      ]
+  const handleResetAllLocalData = () => {
+    confirmDestructive(
+      t('settings.resetAllConfirmTitle'),
+      t('settings.resetAllConfirmBody'),
+      async () => {
+        clearSaved();
+        clearHistory();
+        clearCompare();
+        resetAllProgress();
+        await cancelAllReminders();
+        await storageService.removeItem(ELIGIBILITY_STORAGE_KEY);
+        await resetSettings();
+        Alert.alert(t('settings.resetDoneTitle'), t('settings.resetDoneBody'));
+      },
+      t('settings.resetAllLabel')
     );
   };
 
@@ -95,32 +161,50 @@ export function SettingsScreen({ navigation }) {
       <AppText variant="h1" style={styles.title}>
         {t('settings.title')}
       </AppText>
-      <AppText variant="body" style={styles.subtitle}>
+      <AppText variant="bodySmall" style={styles.subtitle}>
         {t('settings.subtitle')}
       </AppText>
 
+      {/* Language & Preferred State */}
+      <SectionHeader title={t('settings.generalSection')} />
       <Card padding="none" style={styles.card}>
         <View style={styles.row}>
           <AppText variant="h3">{t('settings.languageLabel')}</AppText>
           <LanguageToggle compact />
         </View>
         <Divider />
-        <InfoRow label={t('settings.storageStatusLabel')} value={t('settings.ready')} badge />
-        <Divider />
-        <InfoRow
-          label={t('settings.onboardingStatusLabel')}
-          value={onboardingCompleted ? t('settings.onboardingDone') : t('settings.ready')}
-          badge
-        />
-        <Divider />
-        <InfoRow label={t('settings.versionLabel')} value={appInfo.version} />
+        <View style={styles.stateBlock}>
+          <AppText variant="h3" style={styles.stateTitle}>
+            {t('settings.preferredStateLabel')}
+          </AppText>
+          <View style={styles.chipsWrap}>
+            {USER_STATE_OPTIONS.map((opt) => (
+              <FilterChip
+                key={opt.id}
+                label={t(opt.labelKey)}
+                active={settings?.preferredState === opt.id}
+                onPress={() => updateSetting('preferredState', opt.id)}
+              />
+            ))}
+          </View>
+        </View>
       </Card>
 
-      {/* Reminders & Notification Permissions */}
+      {/* Notification Preferences & Scheduled Reminders */}
       <SectionHeader
-        title={t('reminders.sectionTitle')}
+        title={t('settings.notificationsSection')}
         actionLabel={reminders.length > 0 ? t('reminders.cancelAllButton') : undefined}
-        onActionPress={reminders.length > 0 ? handleCancelAll : undefined}
+        onActionPress={
+          reminders.length > 0
+            ? () =>
+                confirmDestructive(
+                  t('reminders.cancelConfirmTitle'),
+                  t('reminders.cancelConfirmBody'),
+                  cancelAllReminders,
+                  t('reminders.cancelAllButton')
+                )
+            : undefined
+        }
       />
       <Card padding="none" style={styles.card}>
         <InfoRow
@@ -155,6 +239,27 @@ export function SettingsScreen({ navigation }) {
         ) : null}
 
         <Divider />
+        <ToggleRow
+          label={t('settings.notificationsEnabledLabel')}
+          value={settings?.notificationsEnabled}
+          onValueChange={(val) => updateSetting('notificationsEnabled', val)}
+        />
+        <Divider />
+        <ToggleRow
+          label={t('settings.docRemindersLabel')}
+          value={settings?.docRemindersEnabled}
+          disabled={!settings?.notificationsEnabled}
+          onValueChange={(val) => updateSetting('docRemindersEnabled', val)}
+        />
+        <Divider />
+        <ToggleRow
+          label={t('settings.followUpRemindersLabel')}
+          value={settings?.followUpRemindersEnabled}
+          disabled={!settings?.notificationsEnabled}
+          onValueChange={(val) => updateSetting('followUpRemindersEnabled', val)}
+        />
+        <Divider />
+
         {reminders.length === 0 ? (
           <View style={styles.emptyReminders}>
             <AppText variant="caption" color={colors.textSecondary}>
@@ -199,7 +304,109 @@ export function SettingsScreen({ navigation }) {
         )}
       </Card>
 
+      {/* Accessibility Options */}
+      <SectionHeader title={t('settings.accessibilitySection')} />
       <Card padding="none" style={styles.card}>
+        <ToggleRow
+          label={t('settings.largeTextLabel')}
+          description={t('settings.largeTextDesc')}
+          value={settings?.largeText}
+          onValueChange={(val) => updateSetting('largeText', val)}
+        />
+        <Divider />
+        <ToggleRow
+          label={t('settings.highContrastLabel')}
+          description={t('settings.highContrastDesc')}
+          value={settings?.highContrast}
+          onValueChange={(val) => updateSetting('highContrast', val)}
+        />
+        <Divider />
+        <ToggleRow
+          label={t('settings.reduceMotionLabel')}
+          description={t('settings.reduceMotionDesc')}
+          value={settings?.reduceMotion}
+          onValueChange={(val) => updateSetting('reduceMotion', val)}
+        />
+      </Card>
+
+      {/* Local Data Controls (All Destructive Actions Confirmed) */}
+      <SectionHeader title={t('settings.localDataSection')} />
+      <Card padding="none" style={styles.card}>
+        <NavRow
+          icon="bookmark-outline"
+          label={t('settings.clearSavedLabel')}
+          description={`${savedIds.length}`}
+          onPress={() =>
+            confirmDestructive(
+              t('saved.clearConfirmTitle'),
+              t('saved.clearConfirmBody'),
+              clearSaved,
+              t('saved.clearAll')
+            )
+          }
+        />
+        <NavRow
+          icon="time-outline"
+          label={t('settings.clearHistoryLabel')}
+          description={`${history.length}`}
+          onPress={() =>
+            confirmDestructive(
+              t('history.clearConfirmTitle'),
+              t('history.clearConfirmBody'),
+              clearHistory,
+              t('history.clearAll')
+            )
+          }
+        />
+        <NavRow
+          icon="git-compare-outline"
+          label={t('settings.clearCompareLabel')}
+          description={`${compareIds.length}`}
+          onPress={() =>
+            confirmDestructive(
+              t('settings.clearCompareConfirmTitle'),
+              t('settings.clearCompareConfirmBody'),
+              clearCompare,
+              t('settings.confirmAction')
+            )
+          }
+        />
+        <NavRow
+          icon="book-outline"
+          label={t('settings.resetGuideLabel')}
+          description={`${guideCount}`}
+          showDivider={false}
+          onPress={() =>
+            confirmDestructive(
+              t('settings.resetGuideConfirmTitle'),
+              t('settings.resetGuideConfirmBody'),
+              resetAllProgress,
+              t('settings.confirmAction')
+            )
+          }
+        />
+      </Card>
+
+      <Button
+        title={t('settings.resetAllLabel')}
+        variant="outline"
+        leftIcon="trash-outline"
+        onPress={handleResetAllLocalData}
+        style={styles.resetAllBtn}
+      />
+
+      {/* App Info & Support */}
+      <Card padding="none" style={styles.card}>
+        <InfoRow label={t('settings.storageStatusLabel')} value={t('settings.ready')} badge />
+        <Divider />
+        <InfoRow
+          label={t('settings.onboardingStatusLabel')}
+          value={onboardingCompleted ? t('settings.onboardingDone') : t('settings.ready')}
+          badge
+        />
+        <Divider />
+        <InfoRow label={t('settings.versionLabel')} value={appInfo.version} />
+        <Divider />
         <NavRow
           icon="help-circle-outline"
           label={t('settings.openHelp')}
@@ -210,9 +417,16 @@ export function SettingsScreen({ navigation }) {
 
       <Button
         title={t('settings.replayOnboarding')}
-        variant="outline"
+        variant="secondary"
         leftIcon="refresh-outline"
-        onPress={replayOnboarding}
+        onPress={() =>
+          confirmDestructive(
+            t('settings.replayConfirmTitle'),
+            t('settings.replayConfirmBody'),
+            replayOnboarding,
+            t('settings.replayOnboarding')
+          )
+        }
       />
     </ScreenContainer>
   );
@@ -234,6 +448,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
+    gap: spacing.sm,
+  },
+  rowLabel: {
+    flex: 1,
+  },
+  toggleTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  stateBlock: {
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  stateTitle: {
+    marginBottom: 2,
+  },
+  chipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   permissionBox: {
@@ -260,6 +493,9 @@ const styles = StyleSheet.create({
   },
   cancelIconBtn: {
     padding: spacing.xs,
+  },
+  resetAllBtn: {
+    marginBottom: spacing.lg,
   },
 });
 

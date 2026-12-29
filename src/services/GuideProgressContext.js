@@ -38,6 +38,7 @@ const GuideProgressContext = createContext({
   toggleStep: () => {},
   setDocumentStatus: () => {},
   resetSchemeProgress: () => {},
+  resetAllProgress: () => {},
   getLastActiveSchemeId: () => null,
 });
 
@@ -157,6 +158,11 @@ export function GuideProgressProvider({ children }) {
     });
   }, []);
 
+  const resetAllProgress = useCallback(() => {
+    setProgressByScheme({});
+    persist({});
+  }, []);
+
   const getSchemeProgress = useCallback(
     (schemeId, totalSteps = 0, totalDocs = 0) => {
       const entry = progressByScheme[schemeId] || {};
@@ -247,6 +253,7 @@ export function GuideProgressProvider({ children }) {
       toggleStep,
       setDocumentStatus,
       resetSchemeProgress,
+      resetAllProgress,
       getLastActiveSchemeId,
     }),
     [
@@ -256,6 +263,7 @@ export function GuideProgressProvider({ children }) {
       toggleStep,
       setDocumentStatus,
       resetSchemeProgress,
+      resetAllProgress,
       getLastActiveSchemeId,
     ]
   );

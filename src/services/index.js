@@ -1,7 +1,14 @@
 export * as storageService from './storageService';
 export * as preferencesService from './preferencesService';
 export * as remindersService from './remindersService';
-export { PreferencesProvider, usePreferences } from './PreferencesContext';
+export {
+  DEFAULT_USER_SETTINGS,
+  USER_STATE_OPTIONS,
+} from './preferencesService';
+export {
+  PreferencesProvider,
+  usePreferences,
+} from './PreferencesContext';
 export { SavedSchemesProvider, useSavedSchemes } from './SavedSchemesContext';
 export {
   CompareSchemesProvider,
