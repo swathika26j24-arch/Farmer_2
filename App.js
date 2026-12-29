@@ -8,6 +8,7 @@ import {
   GuideProgressProvider,
   HistoryProvider,
   PreferencesProvider,
+  RemindersProvider,
   SavedSchemesProvider,
   usePreferences,
 } from './src/services';
@@ -91,7 +92,9 @@ export default function App() {
             <CompareSchemesProvider>
               <GuideProgressProvider>
                 <HistoryProvider>
-                  <AppRoot stage={stage} setStage={setStage} />
+                  <RemindersProvider>
+                    <AppRoot stage={stage} setStage={setStage} />
+                  </RemindersProvider>
                 </HistoryProvider>
               </GuideProgressProvider>
             </CompareSchemesProvider>

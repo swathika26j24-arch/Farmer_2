@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   AppText,
@@ -10,11 +10,12 @@ import {
   DocumentChecklist,
   FilterChip,
   NavRow,
+  ReminderModal,
   ScreenContainer,
 } from '../components';
 import { SCHEMES, getSchemeById, getSchemeList, getSchemeText } from '../data';
 import { ROUTES } from '../navigation/routes';
-import { useGuideProgress, useHistory } from '../services';
+import { REMINDER_TYPES, useGuideProgress, useHistory } from '../services';
 import { useTranslation } from '../translations';
 import { colors, radius, spacing } from '../theme';
 
@@ -34,6 +35,7 @@ export function GuideScreen({ navigation, route }) {
   const incomingId = route?.params?.schemeId || route?.params?.scheme?.id;
   const [selectedId, setSelectedId] = useState(incomingId || SCHEMES[0].id);
   const [highlightedStep, setHighlightedStep] = useState(null);
+  const [reminderModalVisible, setReminderModalVisible] = useState(false);
 
   useEffect(() => {
     if (incomingId) {
@@ -357,6 +359,11 @@ export function GuideScreen({ navigation, route }) {
       <Divider verticalSpacing="xs" style={styles.bottomDivider} />
       <Card padding="none">
         <NavRow
+          icon="notifications-outline"
+          label={t('reminders.setReminderButton')}
+          onPress={() => setReminderModalVisible(true)}
+        />
+        <NavRow
           icon="document-text-outline"
           label={t('guide.viewDetails')}
           onPress={() =>
@@ -384,6 +391,26 @@ export function GuideScreen({ navigation, route }) {
           onPress={() => navigation.navigate(ROUTES.HELP)}
         />
       </Card>
+
+      <ReminderModal
+        visible={reminderModalVisible}
+        onClose={() => setReminderModalVisible(false)}
+        schemeId={activeScheme.id}
+        schemeTitle={getSchemeText(activeScheme, 'title', language)}
+        defaultType={
+          topic === 'documents'
+            ? REMINDER_TYPES.DOCUMENT_PREP
+            : REMINDER_TYPES.FOLLOW_UP
+        }
+        onScheduled={() =>
+          Alert.alert(
+            t('reminders.scheduledTitle'),
+            t('reminders.scheduledBody', {
+              scheme: getSchemeText(activeScheme, 'title', language),
+            })
+          )
+        }
+      />
     </ScreenContainer>
   );
 }

@@ -1,5 +1,6 @@
 export * as storageService from './storageService';
 export * as preferencesService from './preferencesService';
+export * as remindersService from './remindersService';
 export { PreferencesProvider, usePreferences } from './PreferencesContext';
 export { SavedSchemesProvider, useSavedSchemes } from './SavedSchemesContext';
 export {
@@ -18,3 +19,12 @@ export {
   HistoryProvider,
   useHistory,
 } from './HistoryContext';
+export {
+  REMINDER_PRESETS,
+  REMINDER_TYPES,
+} from './remindersService';
+export {
+  REMINDERS_STORAGE_KEY,
+  RemindersProvider,
+  useReminders,
+} from './RemindersContext';

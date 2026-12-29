@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Linking, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -8,6 +8,7 @@ import {
   Card,
   Divider,
   DocumentChecklist,
+  ReminderModal,
   ScreenContainer,
   SectionHeader,
 } from '../components';
@@ -18,7 +19,13 @@ import {
   getSchemeText,
 } from '../data';
 import { ROUTES } from '../navigation/routes';
-import { useCompareSchemes, useGuideProgress, useHistory, useSavedSchemes } from '../services';
+import {
+  REMINDER_TYPES,
+  useCompareSchemes,
+  useGuideProgress,
+  useHistory,
+  useSavedSchemes,
+} from '../services';
 import { useTranslation } from '../translations';
 import { colors, radius, spacing } from '../theme';
 
@@ -43,6 +50,7 @@ export function DetailsScreen({ navigation, route }) {
   const { isInCompare } = useCompareSchemes();
   const { getSchemeProgress, setDocumentStatus } = useGuideProgress();
   const { recordViewScheme } = useHistory();
+  const [reminderModalVisible, setReminderModalVisible] = useState(false);
   const scheme =
     route?.params?.scheme ||
     getSchemeById(route?.params?.schemeId) ||
@@ -292,12 +300,34 @@ export function DetailsScreen({ navigation, route }) {
         </View>
       </Card>
 
-      {/* Bottom Quick Action */}
-      <Button
-        title={t('details.goToSaved')}
-        variant="primary"
-        leftIcon="bookmarks-outline"
-        onPress={() => navigation.navigate(ROUTES.MAIN_TABS, { screen: ROUTES.SAVED })}
+      {/* Bottom Quick Actions */}
+      <View style={styles.bottomActions}>
+        <Button
+          title={t('reminders.setReminderButton')}
+          variant="outline"
+          leftIcon="notifications-outline"
+          onPress={() => setReminderModalVisible(true)}
+        />
+        <Button
+          title={t('details.goToSaved')}
+          variant="primary"
+          leftIcon="bookmarks-outline"
+          onPress={() => navigation.navigate(ROUTES.MAIN_TABS, { screen: ROUTES.SAVED })}
+        />
+      </View>
+
+      <ReminderModal
+        visible={reminderModalVisible}
+        onClose={() => setReminderModalVisible(false)}
+        schemeId={scheme.id}
+        schemeTitle={selectedTitle}
+        defaultType={REMINDER_TYPES.DOCUMENT_PREP}
+        onScheduled={() =>
+          Alert.alert(
+            t('reminders.scheduledTitle'),
+            t('reminders.scheduledBody', { scheme: selectedTitle })
+          )
+        }
       />
     </ScreenContainer>
   );
@@ -404,6 +434,9 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingTop: 2,
     paddingBottom: spacing.xs,
+  },
+  bottomActions: {
+    gap: spacing.sm,
   },
 });
 
