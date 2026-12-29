@@ -11,6 +11,7 @@ import {
 } from '../src/data/eligibilityRules.js';
 import { createReminderRecordStore } from '../src/services/reminderRecordStore.js';
 import { filterActiveReminderRecords } from '../src/services/reminderRecordUtils.js';
+import { getReminderSchemeId } from '../src/services/notificationNavigation.js';
 
 test('bundled scheme catalog is identified as sample data', () => {
   assert.equal(SCHEMES_DATASET_META.isSampleData, true);
@@ -119,5 +120,16 @@ test('reminder hydration drops expired, malformed, and OS-missing records', () =
     filterActiveReminderRecords(records, now, new Set(['native-active'])).map(({ id }) => id),
     ['active']
   );
+});
+
+test('notification responses only resolve known bundled schemes', () => {
+  const schemes = [{ id: 'pm-kisan' }];
+  const response = (schemeId) => ({
+    notification: { request: { content: { data: { schemeId } } } },
+  });
+
+  assert.equal(getReminderSchemeId(response('pm-kisan'), schemes), 'pm-kisan');
+  assert.equal(getReminderSchemeId(response('unknown'), schemes), null);
+  assert.equal(getReminderSchemeId({}, schemes), null);
 });
 

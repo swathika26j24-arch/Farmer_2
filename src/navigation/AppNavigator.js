@@ -1,5 +1,11 @@
-import React from 'react';
-import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import {
+  DefaultTheme,
+  NavigationContainer,
+  useNavigationContainerRef,
+} from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,6 +27,8 @@ import {
 import { useTranslation } from '../translations';
 import { colors, typography } from '../theme';
 import { ROUTES } from './routes';
+import { SCHEMES } from '../data';
+import { getReminderSchemeId } from '../services/notificationNavigation';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -108,9 +116,57 @@ function MainTabs() {
 
 export function AppNavigator() {
   const { t } = useTranslation();
+  const navigationRef = useNavigationContainerRef();
+  const pendingResponse = useRef(null);
+
+  const handleNotificationResponse = useCallback(
+    (response) => {
+      if (!navigationRef.isReady()) {
+        pendingResponse.current = response;
+        return;
+      }
+
+      const schemeId = getReminderSchemeId(response, SCHEMES);
+      if (schemeId) {
+        const scheme = SCHEMES.find((item) => item.id === schemeId);
+        navigationRef.navigate(ROUTES.GUIDE, {
+          topic: 'apply',
+          schemeId,
+          scheme,
+        });
+      }
+      Notifications.clearLastNotificationResponse();
+    },
+    [navigationRef]
+  );
+
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      return undefined;
+    }
+
+    const initialResponse = Notifications.getLastNotificationResponse();
+    if (initialResponse) {
+      handleNotificationResponse(initialResponse);
+    }
+    const subscription = Notifications.addNotificationResponseReceivedListener(
+      handleNotificationResponse
+    );
+    return () => subscription.remove();
+  }, [handleNotificationResponse]);
 
   return (
-    <NavigationContainer theme={navigationTheme}>
+    <NavigationContainer
+      ref={navigationRef}
+      theme={navigationTheme}
+      onReady={() => {
+        if (pendingResponse.current) {
+          const response = pendingResponse.current;
+          pendingResponse.current = null;
+          handleNotificationResponse(response);
+        }
+      }}
+    >
       <Stack.Navigator
         screenOptions={{
           headerStyle: { backgroundColor: colors.surface },
