@@ -3,11 +3,14 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../components';
 import { appInfo } from '../data';
+import { usePreferences } from '../services';
 import { useTranslation } from '../translations';
 import { colors, radius, shadows, spacing, typography } from '../theme';
 
 export function SplashScreen({ onFinish }) {
   const { t } = useTranslation();
+  const { settings } = usePreferences();
+  const reduceMotion = Boolean(settings?.reduceMotion);
 
   const logoScale = useRef(new Animated.Value(0.65)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
@@ -18,6 +21,23 @@ export function SplashScreen({ onFinish }) {
   const containerOpacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
+    if (reduceMotion) {
+      logoScale.setValue(1);
+      logoOpacity.setValue(1);
+      textOpacity.setValue(1);
+      textTranslate.setValue(0);
+      ringScale.setValue(1);
+      progress.setValue(1);
+      containerOpacity.setValue(1);
+
+      const quickTimer = setTimeout(() => {
+        if (onFinish) {
+          onFinish();
+        }
+      }, 600);
+      return () => clearTimeout(quickTimer);
+    }
+
     Animated.sequence([
       Animated.parallel([
         Animated.spring(logoScale, {
@@ -79,6 +99,7 @@ export function SplashScreen({ onFinish }) {
     logoScale,
     onFinish,
     progress,
+    reduceMotion,
     ringScale,
     textOpacity,
     textTranslate,
