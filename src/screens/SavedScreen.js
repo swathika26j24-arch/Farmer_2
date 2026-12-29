@@ -1,16 +1,25 @@
-import React, { useCallback, useMemo } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import {
   AppText,
   Card,
   EmptyState,
   NavRow,
   SchemeCard,
+  SearchBar,
 } from '../components';
 import {
-  SCHEMES,
   SCHEME_CATEGORIES,
+  filterSchemes,
   getSchemeList,
   getSchemeText,
 } from '../data';
@@ -21,7 +30,10 @@ import { colors, spacing } from '../theme';
 
 export function SavedScreen({ navigation }) {
   const { t, language } = useTranslation();
-  const { savedIds, isSaved, toggleSaved } = useSavedSchemes();
+  const { savedIds, isLoaded, isSaved, removeScheme, clearSaved, restoreSaved } =
+    useSavedSchemes();
+  const [query, setQuery] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
 
   const categoryMap = useMemo(() => {
     const map = {};
@@ -31,13 +43,44 @@ export function SavedScreen({ navigation }) {
     return map;
   }, []);
 
-  const savedSchemes = useMemo(
+  const allSavedSchemes = useMemo(
     () =>
-      savedIds
-        .map((id) => SCHEMES.find((scheme) => scheme.id === id))
-        .filter(Boolean),
+      filterSchemes('', null, {
+        savedOnly: true,
+        savedIds,
+      }).sort((a, b) => savedIds.indexOf(a.id) - savedIds.indexOf(b.id)),
     [savedIds]
   );
+
+  const visibleSchemes = useMemo(() => {
+    if (!query.trim()) {
+      return allSavedSchemes;
+    }
+    return filterSchemes(query, null, {
+      savedOnly: true,
+      savedIds,
+    }).sort((a, b) => savedIds.indexOf(a.id) - savedIds.indexOf(b.id));
+  }, [allSavedSchemes, query, savedIds]);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await restoreSaved();
+    setRefreshing(false);
+  }, [restoreSaved]);
+
+  const handleClearAll = useCallback(() => {
+    Alert.alert(t('saved.clearConfirmTitle'), t('saved.clearConfirmBody'), [
+      { text: t('saved.cancel'), style: 'cancel' },
+      {
+        text: t('saved.clearAll'),
+        style: 'destructive',
+        onPress: () => {
+          clearSaved();
+          setQuery('');
+        },
+      },
+    ]);
+  }, [clearSaved, t]);
 
   const openDetails = useCallback(
     (scheme) => {
@@ -49,6 +92,11 @@ export function SavedScreen({ navigation }) {
     },
     [language, navigation]
   );
+
+  const countLabel =
+    allSavedSchemes.length === 1
+      ? t('saved.countOne')
+      : t('saved.countMany').replace('{count}', String(allSavedSchemes.length));
 
   const renderItem = useCallback(
     ({ item }) => {
@@ -68,7 +116,7 @@ export function SavedScreen({ navigation }) {
           documentsCount={item.documentsCount}
           documentsLabel={t('schemes.docsShort')}
           isBookmarked={isSaved(item.id)}
-          onToggleBookmark={() => toggleSaved(item.id)}
+          onToggleBookmark={() => removeScheme(item.id)}
           detailsLabel={t('schemes.openDetails')}
           compareLabel={t('schemes.openCompare')}
           onPressDetails={() => openDetails(item)}
@@ -79,19 +127,7 @@ export function SavedScreen({ navigation }) {
         />
       );
     },
-    [categoryMap, isSaved, language, navigation, openDetails, t, toggleSaved]
-  );
-
-  const listHeader = useMemo(
-    () => (
-      <View style={styles.header}>
-        <AppText variant="h1" style={styles.title}>
-          {t('saved.title')}
-        </AppText>
-        <AppText variant="bodySmall">{t('saved.subtitle')}</AppText>
-      </View>
-    ),
-    [t]
+    [categoryMap, isSaved, language, navigation, openDetails, removeScheme, t]
   );
 
   const listFooter = useMemo(
@@ -108,27 +144,83 @@ export function SavedScreen({ navigation }) {
     [navigation, t]
   );
 
+  const isSearching = Boolean(query.trim());
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
-      <FlatList
-        data={savedSchemes}
-        keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-        ListHeaderComponent={listHeader}
-        ListFooterComponent={listFooter}
-        ListEmptyComponent={
-          <EmptyState
-            icon="bookmark-outline"
-            title={t('saved.emptyTitle')}
-            description={t('saved.emptyDescription')}
-            actionLabel={t('saved.browseSchemes')}
-            onActionPress={() => navigation.navigate(ROUTES.SCHEMES)}
-            style={styles.emptyState}
-          />
-        }
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-      />
+      {/* Fixed header & search bar keep TextInput focus smooth */}
+      <View style={styles.controls}>
+        <AppText variant="h1" style={styles.title}>
+          {t('saved.title')}
+        </AppText>
+        <AppText variant="bodySmall" style={styles.subtitle}>
+          {t('saved.subtitle')}
+        </AppText>
+
+        {allSavedSchemes.length > 0 ? (
+          <>
+            <SearchBar
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('saved.searchPlaceholder')}
+              style={styles.searchBar}
+            />
+            <View style={styles.toolbar}>
+              <AppText variant="caption" color={colors.textSecondary} style={styles.countText}>
+                {countLabel}
+              </AppText>
+              <Pressable onPress={handleClearAll} hitSlop={8} style={styles.clearBtn}>
+                <Ionicons name="trash-outline" size={15} color={colors.primary} />
+                <AppText variant="caption" color={colors.primary} style={styles.clearText}>
+                  {t('saved.clearAll')}
+                </AppText>
+              </Pressable>
+            </View>
+          </>
+        ) : null}
+      </View>
+
+      {!isLoaded ? (
+        <View style={styles.loadingWrap}>
+          <ActivityIndicator size="small" color={colors.primary} />
+          <AppText variant="caption" color={colors.textSecondary}>
+            {t('saved.loading')}
+          </AppText>
+        </View>
+      ) : (
+        <FlatList
+          data={visibleSchemes}
+          keyExtractor={(item) => item.id}
+          renderItem={renderItem}
+          ListFooterComponent={listFooter}
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={
+            isSearching ? (
+              <EmptyState
+                icon="search-outline"
+                title={t('saved.noSearchTitle')}
+                description={t('saved.noSearchDescription')}
+                actionLabel={t('saved.clearSearch')}
+                onActionPress={() => setQuery('')}
+                style={styles.emptyState}
+              />
+            ) : (
+              <EmptyState
+                icon="bookmark-outline"
+                title={t('saved.emptyTitle')}
+                description={t('saved.emptyDescription')}
+                actionLabel={t('saved.browseSchemes')}
+                onActionPress={() => navigation.navigate(ROUTES.SCHEMES)}
+                style={styles.emptyState}
+              />
+            )
+          }
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -138,17 +230,50 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  listContent: {
+  controls: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
-    flexGrow: 1,
-  },
-  header: {
-    marginBottom: spacing.md,
+    paddingBottom: spacing.xs,
+    backgroundColor: colors.background,
   },
   title: {
     marginBottom: spacing.xs,
+  },
+  subtitle: {
+    marginBottom: spacing.sm + 4,
+  },
+  searchBar: {
+    marginBottom: spacing.sm,
+  },
+  toolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.xs,
+    paddingBottom: spacing.xs,
+  },
+  countText: {
+    fontWeight: '600',
+  },
+  clearBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  clearText: {
+    fontWeight: '700',
+  },
+  loadingWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  listContent: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xl,
+    flexGrow: 1,
   },
   cardSpacing: {
     marginBottom: spacing.md,
