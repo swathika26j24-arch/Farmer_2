@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppNavigator } from './src/navigation';
 import { OnboardingScreen, SplashScreen } from './src/screens';
-import { PreferencesProvider, usePreferences } from './src/services';
+import { PreferencesProvider, SavedSchemesProvider, usePreferences } from './src/services';
 import { LanguageProvider, useTranslation } from './src/translations';
 
 function AppRoot({ stage, setStage }) {
@@ -80,7 +80,9 @@ export default function App() {
     <SafeAreaProvider>
       <LanguageProvider>
         <PreferencesProvider onReplayOnboarding={handleReplayOnboarding}>
-          <AppRoot stage={stage} setStage={setStage} />
+          <SavedSchemesProvider>
+            <AppRoot stage={stage} setStage={setStage} />
+          </SavedSchemesProvider>
         </PreferencesProvider>
       </LanguageProvider>
     </SafeAreaProvider>

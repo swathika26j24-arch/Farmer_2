@@ -1,32 +1,100 @@
-import React from 'react';
-import { StyleSheet } from 'react-native';
-import { AppText, Button, Card, NavRow, ScreenContainer } from '../components';
+import React, { useCallback, useMemo } from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  AppText,
+  Card,
+  EmptyState,
+  NavRow,
+  SchemeCard,
+} from '../components';
+import {
+  SCHEMES,
+  SCHEME_CATEGORIES,
+  getSchemeList,
+  getSchemeText,
+} from '../data';
 import { ROUTES } from '../navigation/routes';
+import { useSavedSchemes } from '../services';
 import { useTranslation } from '../translations';
-import { spacing } from '../theme';
+import { colors, spacing } from '../theme';
 
 export function SavedScreen({ navigation }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const { savedIds, isSaved, toggleSaved } = useSavedSchemes();
 
-  return (
-    <ScreenContainer scrollable>
-      <AppText variant="h1" style={styles.title}>
-        {t('saved.title')}
-      </AppText>
-      <AppText variant="body" style={styles.subtitle}>
-        {t('saved.subtitle')}
-      </AppText>
+  const categoryMap = useMemo(() => {
+    const map = {};
+    SCHEME_CATEGORIES.forEach((cat) => {
+      map[cat.id] = cat;
+    });
+    return map;
+  }, []);
 
-      <Card padding="none" style={styles.card}>
-        <NavRow
-          icon="document-text-outline"
-          label={t('saved.openDetails')}
-          onPress={() =>
-            navigation.navigate(ROUTES.DETAILS, {
-              title: t('schemes.sampleTitle'),
-            })
-          }
+  const savedSchemes = useMemo(
+    () =>
+      savedIds
+        .map((id) => SCHEMES.find((scheme) => scheme.id === id))
+        .filter(Boolean),
+    [savedIds]
+  );
+
+  const openDetails = useCallback(
+    (scheme) => {
+      navigation.navigate(ROUTES.DETAILS, {
+        schemeId: scheme.id,
+        title: getSchemeText(scheme, 'title', language),
+        scheme,
+      });
+    },
+    [language, navigation]
+  );
+
+  const renderItem = useCallback(
+    ({ item }) => {
+      const cat = categoryMap[item.category];
+      const benefits = getSchemeList(item, 'benefits', language);
+
+      return (
+        <SchemeCard
+          categoryLabel={cat ? t(cat.labelKey) : item.category}
+          categoryIcon={cat?.icon}
+          sampleLabel={item.isSampleData ? getSchemeText(item, 'dataLabel', language) : null}
+          title={getSchemeText(item, 'title', language)}
+          summary={getSchemeText(item, 'summary', language)}
+          benefitText={getSchemeText(item, 'benefit', language)}
+          benefitHighlight={benefits[0]}
+          stateLabel={getSchemeText(item, 'state', language)}
+          documentsCount={item.documentsCount}
+          documentsLabel={t('schemes.docsShort')}
+          isBookmarked={isSaved(item.id)}
+          onToggleBookmark={() => toggleSaved(item.id)}
+          detailsLabel={t('schemes.openDetails')}
+          compareLabel={t('schemes.openCompare')}
+          onPressDetails={() => openDetails(item)}
+          onPressCompare={() => navigation.navigate(ROUTES.COMPARE)}
+          style={styles.cardSpacing}
         />
+      );
+    },
+    [categoryMap, isSaved, language, navigation, openDetails, t, toggleSaved]
+  );
+
+  const listHeader = useMemo(
+    () => (
+      <View style={styles.header}>
+        <AppText variant="h1" style={styles.title}>
+          {t('saved.title')}
+        </AppText>
+        <AppText variant="bodySmall">{t('saved.subtitle')}</AppText>
+      </View>
+    ),
+    [t]
+  );
+
+  const listFooter = useMemo(
+    () => (
+      <Card padding="none" style={styles.footerCard}>
         <NavRow
           icon="time-outline"
           label={t('saved.openHistory')}
@@ -34,25 +102,60 @@ export function SavedScreen({ navigation }) {
           onPress={() => navigation.navigate(ROUTES.HISTORY)}
         />
       </Card>
+    ),
+    [navigation, t]
+  );
 
-      <Button
-        title={t('saved.browseSchemes')}
-        variant="primary"
-        onPress={() => navigation.navigate(ROUTES.SCHEMES)}
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
+      <FlatList
+        data={savedSchemes}
+        keyExtractor={(item) => item.id}
+        renderItem={renderItem}
+        ListHeaderComponent={listHeader}
+        ListFooterComponent={listFooter}
+        ListEmptyComponent={
+          <EmptyState
+            icon="bookmark-outline"
+            title={t('saved.emptyTitle')}
+            description={t('saved.emptyDescription')}
+            actionLabel={t('saved.browseSchemes')}
+            onActionPress={() => navigation.navigate(ROUTES.SCHEMES)}
+            style={styles.emptyState}
+          />
+        }
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
       />
-    </ScreenContainer>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  listContent: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
+    flexGrow: 1,
+  },
+  header: {
+    marginBottom: spacing.md,
+  },
   title: {
     marginBottom: spacing.xs,
   },
-  subtitle: {
-    marginBottom: spacing.lg,
+  cardSpacing: {
+    marginBottom: spacing.md,
   },
-  card: {
-    marginBottom: spacing.lg,
+  emptyState: {
+    marginVertical: spacing.md,
+  },
+  footerCard: {
+    marginTop: spacing.sm,
   },
 });
 

@@ -1,13 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import {
   AppText,
-  Badge,
-  Button,
   Card,
+  EmptyState,
   NavRow,
-  ScreenContainer,
+  SchemeCard,
   SearchBar,
   SectionHeader,
 } from '../components';
@@ -15,14 +15,19 @@ import {
   SCHEMES_DATASET_META,
   SCHEME_CATEGORIES,
   filterSchemes,
+  getSchemeList,
   getSchemeText,
 } from '../data';
 import { ROUTES } from '../navigation/routes';
+import { useSavedSchemes } from '../services';
 import { useTranslation } from '../translations';
 import { colors, radius, spacing } from '../theme';
 
+const BOOKMARKED_FILTER_ID = '__saved__';
+
 export function SchemesScreen({ navigation, route }) {
   const { t, language } = useTranslation();
+  const { isSaved, toggleSaved, savedIds } = useSavedSchemes();
   const [query, setQuery] = useState(route?.params?.initialQuery || '');
   const [selectedCategory, setSelectedCategory] = useState(route?.params?.categoryId || null);
 
@@ -35,179 +40,253 @@ export function SchemesScreen({ navigation, route }) {
     }
   }, [route?.params?.categoryId, route?.params?.initialQuery]);
 
-  const schemes = useMemo(
-    () => filterSchemes(query, selectedCategory),
-    [query, selectedCategory]
+  const categoryMap = useMemo(() => {
+    const map = {};
+    SCHEME_CATEGORIES.forEach((cat) => {
+      map[cat.id] = cat;
+    });
+    return map;
+  }, []);
+
+  const schemes = useMemo(() => {
+    if (selectedCategory === BOOKMARKED_FILTER_ID) {
+      return filterSchemes(query, null).filter((item) => savedIds.includes(item.id));
+    }
+    return filterSchemes(query, selectedCategory);
+  }, [query, selectedCategory, savedIds]);
+
+  const hasFilters = Boolean(query.trim() || selectedCategory !== null);
+
+  const handleClearFilters = useCallback(() => {
+    setQuery('');
+    setSelectedCategory(null);
+  }, []);
+
+  const openDetails = useCallback(
+    (scheme) => {
+      navigation.navigate(ROUTES.DETAILS, {
+        schemeId: scheme.id,
+        title: getSchemeText(scheme, 'title', language),
+        scheme,
+      });
+    },
+    [navigation, language]
   );
 
-  const openDetails = (scheme) => {
-    navigation.navigate(ROUTES.DETAILS, {
-      schemeId: scheme.id,
-      title: getSchemeText(scheme, 'title', language),
-      scheme,
-    });
-  };
+  const resultsLabel =
+    schemes.length === 1
+      ? t('schemes.resultsCountOne')
+      : t('schemes.resultsCountMany').replace('{count}', String(schemes.length));
 
-  return (
-    <ScreenContainer scrollable>
-      <AppText variant="h1" style={styles.title}>
-        {t('schemes.title')}
-      </AppText>
-      <AppText variant="bodySmall" style={styles.subtitle}>
-        {t('schemes.subtitle')}
-      </AppText>
+  const renderSchemeItem = useCallback(
+    ({ item }) => {
+      const cat = categoryMap[item.category];
+      const benefits = getSchemeList(item, 'benefits', language);
 
-      <Card variant="cream" padding="sm" style={styles.noticeCard}>
-        <View style={styles.noticeHeader}>
-          <Ionicons name="information-circle-outline" size={18} color={colors.primary} />
-          <AppText variant="label" color={colors.primary}>
-            {t('schemes.sampleBannerTitle')}
+      return (
+        <SchemeCard
+          categoryLabel={cat ? t(cat.labelKey) : item.category}
+          categoryIcon={cat?.icon}
+          sampleLabel={item.isSampleData ? getSchemeText(item, 'dataLabel', language) : null}
+          title={getSchemeText(item, 'title', language)}
+          summary={getSchemeText(item, 'summary', language)}
+          benefitText={getSchemeText(item, 'benefit', language)}
+          benefitHighlight={benefits[0]}
+          stateLabel={getSchemeText(item, 'state', language)}
+          documentsCount={item.documentsCount}
+          documentsLabel={t('schemes.docsShort')}
+          isBookmarked={isSaved(item.id)}
+          onToggleBookmark={() => toggleSaved(item.id)}
+          detailsLabel={t('schemes.openDetails')}
+          compareLabel={t('schemes.openCompare')}
+          onPressDetails={() => openDetails(item)}
+          onPressCompare={() => navigation.navigate(ROUTES.COMPARE)}
+          style={styles.cardSpacing}
+        />
+      );
+    },
+    [categoryMap, isSaved, language, navigation, openDetails, t, toggleSaved]
+  );
+
+  const listHeader = useMemo(
+    () => (
+      <View style={styles.listHeader}>
+        <Card variant="cream" padding="sm" style={styles.noticeCard}>
+          <View style={styles.noticeHeader}>
+            <Ionicons name="information-circle-outline" size={18} color={colors.primary} />
+            <AppText variant="label" color={colors.primary}>
+              {t('schemes.sampleBannerTitle')}
+            </AppText>
+          </View>
+          <AppText variant="caption" color={colors.soilBrown}>
+            {language === 'ta' ? SCHEMES_DATASET_META.disclaimerTa : SCHEMES_DATASET_META.disclaimer}
           </AppText>
-        </View>
-        <AppText variant="caption" color={colors.soilBrown}>
-          {language === 'ta' ? SCHEMES_DATASET_META.disclaimerTa : SCHEMES_DATASET_META.disclaimer}
-        </AppText>
-      </Card>
+        </Card>
 
-      <SearchBar
-        value={query}
-        onChangeText={setQuery}
-        placeholder={t('home.searchPlaceholder')}
-        style={styles.searchBar}
-      />
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chipsRow}
-      >
-        <Pressable
-          onPress={() => setSelectedCategory(null)}
-          style={[styles.chip, selectedCategory === null && styles.chipActive]}
-        >
-          <AppText
-            variant="caption"
-            color={selectedCategory === null ? colors.white : colors.soilBrown}
-            style={styles.chipText}
-          >
-            {t('schemes.allCategories')}
+        <View style={styles.resultsRow}>
+          <AppText variant="caption" color={colors.textSecondary} style={styles.resultsText}>
+            {resultsLabel}
           </AppText>
-        </Pressable>
-        {SCHEME_CATEGORIES.map((category) => {
-          const active = selectedCategory === category.id;
-          return (
-            <Pressable
-              key={category.id}
-              onPress={() => setSelectedCategory(active ? null : category.id)}
-              style={[styles.chip, active && styles.chipActive]}
-            >
-              <AppText
-                variant="caption"
-                color={active ? colors.white : colors.soilBrown}
-                style={styles.chipText}
-              >
-                {t(category.labelKey)}
+          {hasFilters ? (
+            <Pressable onPress={handleClearFilters} hitSlop={8}>
+              <AppText variant="caption" color={colors.primary} style={styles.clearLink}>
+                {t('schemes.clearFilters')}
               </AppText>
             </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      {schemes.length > 0 ? (
-        <View style={styles.list}>
-          {schemes.map((scheme) => (
-            <Card key={scheme.id} variant="elevated" padding="md">
-              <View style={styles.cardHeader}>
-                <Badge label={getSchemeText(scheme, 'badge', language)} variant="wheat" />
-                <AppText variant="caption" color={colors.primary} style={styles.stateText} numberOfLines={1}>
-                  {getSchemeText(scheme, 'benefit', language)}
-                </AppText>
-              </View>
-              <AppText variant="h2" style={styles.cardTitle}>
-                {getSchemeText(scheme, 'title', language)}
-              </AppText>
-              <AppText variant="bodySmall" style={styles.cardDescription}>
-                {getSchemeText(scheme, 'summary', language)}
-              </AppText>
-              <View style={styles.metaRow}>
-                <Ionicons name="location-outline" size={14} color={colors.textSecondary} />
-                <AppText variant="caption" color={colors.textSecondary} numberOfLines={1} style={styles.metaText}>
-                  {getSchemeText(scheme, 'state', language)}
-                </AppText>
-              </View>
-              <View style={styles.buttonRow}>
-                <Button
-                  title={t('schemes.openDetails')}
-                  size="sm"
-                  rightIcon="arrow-forward"
-                  onPress={() => openDetails(scheme)}
-                  style={styles.flexBtn}
-                  fullWidth={false}
-                />
-                <Button
-                  title={t('schemes.openCompare')}
-                  variant="outline"
-                  size="sm"
-                  onPress={() => navigation.navigate(ROUTES.COMPARE)}
-                  fullWidth={false}
-                />
-              </View>
-            </Card>
-          ))}
+          ) : null}
         </View>
-      ) : (
-        <Card variant="cream" padding="lg" style={styles.emptyCard}>
-          <AppText variant="bodySmall" align="center" style={styles.emptyText}>
-            {t('schemes.noMatches')}
-          </AppText>
-          <Button
-            title={t('schemes.clearFilters')}
-            variant="outline"
-            size="sm"
-            fullWidth={false}
-            onPress={() => {
-              setQuery('');
-              setSelectedCategory(null);
-            }}
+      </View>
+    ),
+    [handleClearFilters, hasFilters, language, resultsLabel, t]
+  );
+
+  const listFooter = useMemo(
+    () => (
+      <View style={styles.listFooter}>
+        <SectionHeader title={t('screens.guide')} />
+        <Card padding="none">
+          <NavRow
+            icon="book-outline"
+            label={t('schemes.openGuide')}
+            showDivider={false}
+            onPress={() => navigation.navigate(ROUTES.GUIDE)}
           />
         </Card>
-      )}
+      </View>
+    ),
+    [navigation, t]
+  );
 
-      <SectionHeader title={t('screens.guide')} style={styles.guideHeader} />
-      <Card padding="none">
-        <NavRow
-          icon="book-outline"
-          label={t('schemes.openGuide')}
-          showDivider={false}
-          onPress={() => navigation.navigate(ROUTES.GUIDE)}
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
+      {/* Fixed search & category controls keep TextInput focus smooth */}
+      <View style={styles.controls}>
+        <AppText variant="h1" style={styles.title}>
+          {t('schemes.title')}
+        </AppText>
+        <SearchBar
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('home.searchPlaceholder')}
+          style={styles.searchBar}
         />
-      </Card>
-    </ScreenContainer>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsRow}
+        >
+          <Pressable
+            onPress={() => setSelectedCategory(null)}
+            style={[styles.chip, selectedCategory === null && styles.chipActive]}
+          >
+            <AppText
+              variant="caption"
+              color={selectedCategory === null ? colors.white : colors.soilBrown}
+              style={styles.chipText}
+            >
+              {t('schemes.allCategories')}
+            </AppText>
+          </Pressable>
+
+          <Pressable
+            onPress={() =>
+              setSelectedCategory(
+                selectedCategory === BOOKMARKED_FILTER_ID ? null : BOOKMARKED_FILTER_ID
+              )
+            }
+            style={[
+              styles.chip,
+              styles.chipWithIcon,
+              selectedCategory === BOOKMARKED_FILTER_ID && styles.chipActive,
+            ]}
+          >
+            <Ionicons
+              name={selectedCategory === BOOKMARKED_FILTER_ID ? 'bookmark' : 'bookmark-outline'}
+              size={13}
+              color={selectedCategory === BOOKMARKED_FILTER_ID ? colors.white : colors.primary}
+            />
+            <AppText
+              variant="caption"
+              color={selectedCategory === BOOKMARKED_FILTER_ID ? colors.white : colors.soilBrown}
+              style={styles.chipText}
+            >
+              {t('schemes.bookmarkedFilter')} ({savedIds.length})
+            </AppText>
+          </Pressable>
+
+          {SCHEME_CATEGORIES.map((category) => {
+            const active = selectedCategory === category.id;
+            return (
+              <Pressable
+                key={category.id}
+                onPress={() => setSelectedCategory(active ? null : category.id)}
+                style={[styles.chip, active && styles.chipActive]}
+              >
+                <AppText
+                  variant="caption"
+                  color={active ? colors.white : colors.soilBrown}
+                  style={styles.chipText}
+                >
+                  {t(category.labelKey)}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      <FlatList
+        data={schemes}
+        keyExtractor={(item) => item.id}
+        renderItem={renderSchemeItem}
+        ListHeaderComponent={listHeader}
+        ListFooterComponent={listFooter}
+        ListEmptyComponent={
+          <EmptyState
+            icon={selectedCategory === BOOKMARKED_FILTER_ID ? 'bookmark-outline' : 'search-outline'}
+            title={
+              selectedCategory === BOOKMARKED_FILTER_ID
+                ? t('saved.emptyTitle')
+                : t('schemes.noMatchesTitle')
+            }
+            description={
+              selectedCategory === BOOKMARKED_FILTER_ID
+                ? t('saved.emptyDescription')
+                : t('schemes.noMatches')
+            }
+            actionLabel={hasFilters ? t('schemes.clearFilters') : null}
+            onActionPress={hasFilters ? handleClearFilters : undefined}
+            style={styles.emptyState}
+          />
+        }
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  controls: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    backgroundColor: colors.background,
+  },
   title: {
-    marginBottom: spacing.xs,
-  },
-  subtitle: {
-    marginBottom: spacing.sm + 4,
-  },
-  noticeCard: {
-    marginBottom: spacing.md,
-    gap: spacing.xs,
-  },
-  noticeHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
+    marginBottom: spacing.sm,
   },
   searchBar: {
     marginBottom: spacing.sm + 4,
   },
   chipsRow: {
     gap: spacing.sm,
-    paddingBottom: spacing.md,
+    paddingBottom: spacing.sm + 4,
   },
   chip: {
     backgroundColor: colors.surface,
@@ -217,6 +296,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs + 2,
     paddingHorizontal: spacing.md,
   },
+  chipWithIcon: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
   chipActive: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
@@ -224,54 +308,43 @@ const styles = StyleSheet.create({
   chipText: {
     fontWeight: '600',
   },
-  list: {
-    gap: spacing.md,
-    marginBottom: spacing.lg,
+  listContent: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.xl,
+    flexGrow: 1,
   },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.sm,
-    gap: spacing.sm,
+  listHeader: {
+    marginBottom: spacing.sm + 2,
   },
-  stateText: {
-    fontWeight: '600',
-    flexShrink: 1,
+  noticeCard: {
+    marginBottom: spacing.sm + 4,
+    gap: spacing.xs,
   },
-  cardTitle: {
-    marginBottom: spacing.xs,
-  },
-  cardDescription: {
-    marginBottom: spacing.sm,
-  },
-  metaRow: {
+  noticeHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
+  },
+  resultsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.xs,
+  },
+  resultsText: {
+    fontWeight: '600',
+  },
+  clearLink: {
+    fontWeight: '700',
+  },
+  cardSpacing: {
     marginBottom: spacing.md,
   },
-  metaText: {
-    flex: 1,
+  emptyState: {
+    marginVertical: spacing.md,
   },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    flexWrap: 'wrap',
-  },
-  flexBtn: {
-    flexGrow: 1,
-  },
-  emptyCard: {
-    alignItems: 'center',
-    gap: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  emptyText: {
-    marginBottom: spacing.xs,
-  },
-  guideHeader: {
-    marginTop: spacing.xs,
+  listFooter: {
+    marginTop: spacing.sm,
   },
 });
 

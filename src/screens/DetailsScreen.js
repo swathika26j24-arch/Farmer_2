@@ -13,6 +13,7 @@ import {
 } from '../components';
 import { getSchemeById, getSchemeList, getSchemeText } from '../data';
 import { ROUTES } from '../navigation/routes';
+import { useSavedSchemes } from '../services';
 import { useTranslation } from '../translations';
 import { colors, spacing } from '../theme';
 
@@ -33,10 +34,12 @@ function BulletList({ items, icon = 'checkmark-circle-outline', iconColor = colo
 
 export function DetailsScreen({ navigation, route }) {
   const { t, language } = useTranslation();
+  const { isSaved, toggleSaved } = useSavedSchemes();
   const scheme = route?.params?.scheme || getSchemeById(route?.params?.schemeId);
   const selectedTitle = scheme
     ? getSchemeText(scheme, 'title', language)
     : route?.params?.title || t('details.defaultItem');
+  const bookmarked = scheme ? isSaved(scheme.id) : false;
 
   const benefits = getSchemeList(scheme, 'benefits', language);
   const eligibility = getSchemeList(scheme, 'eligibility', language);
@@ -179,10 +182,20 @@ export function DetailsScreen({ navigation, route }) {
         />
       </Card>
 
+      {scheme ? (
+        <Button
+          title={bookmarked ? t('details.savedScheme') : t('details.saveScheme')}
+          variant={bookmarked ? 'secondary' : 'outline'}
+          leftIcon={bookmarked ? 'bookmark' : 'bookmark-outline'}
+          onPress={() => toggleSaved(scheme.id)}
+          style={styles.bookmarkButton}
+        />
+      ) : null}
+
       <Button
         title={t('details.goToSaved')}
         variant="primary"
-        leftIcon="bookmark-outline"
+        leftIcon="bookmarks-outline"
         onPress={() => navigation.navigate(ROUTES.MAIN_TABS, { screen: ROUTES.SAVED })}
       />
     </ScreenContainer>
@@ -260,6 +273,9 @@ const styles = StyleSheet.create({
   stepNumText: {
     fontWeight: '700',
     fontSize: 11,
+  },
+  bookmarkButton: {
+    marginBottom: spacing.sm,
   },
 });
 
