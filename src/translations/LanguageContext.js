@@ -31,6 +31,17 @@ function resolveKey(dictionary, key) {
   }, dictionary);
 }
 
+function interpolate(template, params) {
+  if (!params || typeof template !== 'string') {
+    return template;
+  }
+  return Object.entries(params).reduce(
+    (result, [paramKey, paramValue]) =>
+      result.replace(new RegExp(`\\{${paramKey}\\}`, 'g'), String(paramValue)),
+    template
+  );
+}
+
 function getInitialLocale() {
   const locales = Localization.getLocales?.() || [];
   const deviceCode = locales[0]?.languageCode;
@@ -70,7 +81,10 @@ export function LanguageProvider({ children }) {
 
   const value = useMemo(() => {
     const dictionary = dictionaries[language] || dictionaries.en;
-    const t = (key) => resolveKey(dictionary, key) ?? resolveKey(dictionaries.en, key) ?? key;
+    const t = (key, params) => {
+      const raw = resolveKey(dictionary, key) ?? resolveKey(dictionaries.en, key) ?? key;
+      return interpolate(raw, params);
+    };
     return {
       language,
       isLanguageLoaded,

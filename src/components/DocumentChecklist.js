@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DOC_STATUS } from '../services/GuideProgressContext';
+import { useTranslation } from '../translations';
 import { colors, radius, spacing } from '../theme';
 import { AppText } from './AppText';
 import { Badge } from './Badge';
@@ -43,10 +44,14 @@ export function DocumentChecklist({
   docsPercentage = 0,
   labels = {},
 }) {
+  const { t } = useTranslation();
+  const preparedText = labels.prepared || t('guide.docStatus.prepared');
+  const pendingText = labels.pending || t('guide.docStatus.pending');
+  const naText = labels.na || t('guide.docStatus.na');
   const statusOptions = [
-    { id: DOC_STATUS.PREPARED, label: labels.prepared || 'Prepared' },
-    { id: DOC_STATUS.PENDING, label: labels.pending || 'Pending' },
-    { id: DOC_STATUS.NOT_APPLICABLE, label: labels.na || 'N/A' },
+    { id: DOC_STATUS.PREPARED, label: preparedText },
+    { id: DOC_STATUS.PENDING, label: pendingText },
+    { id: DOC_STATUS.NOT_APPLICABLE, label: naText },
   ];
 
   return (
@@ -77,9 +82,9 @@ export function DocumentChecklist({
           />
         </View>
         <View style={styles.countsRow}>
-          <Badge label={`${labels.prepared || 'Prepared'}: ${preparedCount}`} variant="cream" />
-          <Badge label={`${labels.pending || 'Pending'}: ${pendingCount}`} variant="soft" />
-          <Badge label={`${labels.na || 'N/A'}: ${naCount}`} variant="outline" />
+          <Badge label={`${preparedText}: ${preparedCount}`} variant="cream" />
+          <Badge label={`${pendingText}: ${pendingCount}`} variant="soft" />
+          <Badge label={`${naText}: ${naCount}`} variant="outline" />
         </View>
       </View>
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from '../translations';
 import { colors, radius, spacing } from '../theme';
 import { AppText } from './AppText';
 import { Badge } from './Badge';
@@ -22,10 +23,14 @@ export function SchemeCard({
   onToggleBookmark,
   onPressDetails,
   onPressCompare,
-  detailsLabel = 'View Details',
-  compareLabel = 'Compare',
+  detailsLabel,
+  compareLabel,
   style,
 }) {
+  const { t } = useTranslation();
+  const resolvedDetailsLabel = detailsLabel || t('common.viewDetails');
+  const resolvedCompareLabel = compareLabel || t('common.compare');
+  const resolvedDocsLabel = documentsLabel || t('common.docsShort');
   return (
     <Pressable
       onPress={onPressDetails}
@@ -44,7 +49,9 @@ export function SchemeCard({
               onPress={onToggleBookmark}
               hitSlop={10}
               accessibilityRole="button"
-              accessibilityLabel={isBookmarked ? 'Remove bookmark' : 'Save bookmark'}
+              accessibilityLabel={
+                isBookmarked ? t('common.removeBookmark') : t('common.saveBookmark')
+              }
               accessibilityState={{ selected: isBookmarked }}
               style={({ pressed }) => [
                 styles.bookmarkBtn,
@@ -99,7 +106,7 @@ export function SchemeCard({
             <View style={styles.docsItem}>
               <Ionicons name="document-text-outline" size={14} color={colors.textSecondary} />
               <AppText variant="caption" color={colors.textSecondary}>
-                {documentsCount} {documentsLabel || 'docs'}
+                {documentsCount} {resolvedDocsLabel}
               </AppText>
             </View>
           ) : null}
@@ -107,7 +114,7 @@ export function SchemeCard({
 
         <View style={styles.actionsRow}>
           <Button
-            title={detailsLabel}
+            title={resolvedDetailsLabel}
             size="sm"
             rightIcon="arrow-forward"
             onPress={onPressDetails}
@@ -116,7 +123,7 @@ export function SchemeCard({
           />
           {onPressCompare ? (
             <Button
-              title={compareLabel}
+              title={resolvedCompareLabel}
               variant="outline"
               size="sm"
               leftIcon="git-compare-outline"

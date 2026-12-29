@@ -83,14 +83,14 @@ export function DetailsScreen({ navigation, route }) {
         await Linking.openURL(scheme.officialUrl);
       } else {
         Alert.alert(
-          t('details.openLinkFailedTitle'),
-          `${t('details.openLinkFailedMessage')}\n${scheme.officialUrl}`
+          t('errors.linkOpenTitle'),
+          `${t('errors.linkOpenMessage')}\n${scheme.officialUrl}`
         );
       }
     } catch {
       Alert.alert(
-        t('details.openLinkFailedTitle'),
-        `${t('details.openLinkFailedMessage')}\n${scheme.officialUrl}`
+        t('errors.linkOpenTitle'),
+        `${t('errors.linkOpenMessage')}\n${scheme.officialUrl}`
       );
     }
   };

@@ -328,7 +328,20 @@ export function GuideScreen({ navigation, route }) {
           docsPercentage={progress.docsPercentage}
           onChangeStatus={(docIdx, status) => {
             setDocumentStatus(activeScheme.id, docIdx, status);
-            recordGuideProgress(activeScheme.id, progress.percentage);
+            const nextStatuses = { ...progress.docStatuses, [String(docIdx)]: status };
+            let nextPrepared = 0;
+            let nextNa = 0;
+            for (let i = 0; i < documents.length; i += 1) {
+              const s = nextStatuses[String(i)] || 'pending';
+              if (s === 'prepared') nextPrepared += 1;
+              else if (s === 'na') nextNa += 1;
+            }
+            const nextTotal = steps.length + Math.max(0, documents.length - nextNa);
+            const nextPct =
+              nextTotal > 0
+                ? Math.round(((progress.doneStepsCount + nextPrepared) / nextTotal) * 100)
+                : 0;
+            recordGuideProgress(activeScheme.id, nextPct);
           }}
           labels={{
             prepared: t('guide.docStatus.prepared'),
