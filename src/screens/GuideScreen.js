@@ -14,7 +14,7 @@ import {
 } from '../components';
 import { SCHEMES, getSchemeById, getSchemeList, getSchemeText } from '../data';
 import { ROUTES } from '../navigation/routes';
-import { useGuideProgress } from '../services';
+import { useGuideProgress, useHistory } from '../services';
 import { useTranslation } from '../translations';
 import { colors, radius, spacing } from '../theme';
 
@@ -28,6 +28,7 @@ export function GuideScreen({ navigation, route }) {
     resetSchemeProgress,
     getLastActiveSchemeId,
   } = useGuideProgress();
+  const { recordGuideProgress } = useHistory();
 
   const topic = route?.params?.topic;
   const incomingId = route?.params?.schemeId || route?.params?.scheme?.id;
@@ -261,7 +262,14 @@ export function GuideScreen({ navigation, route }) {
               <Pressable
                 key={`${activeScheme.id}-step-${idx}`}
                 onPress={() => {
+                  const alreadyDone = progress.completedSteps.includes(idx);
                   toggleStep(activeScheme.id, idx, steps.length);
+                  const nextDone = progress.completedTotal + (alreadyDone ? -1 : 1);
+                  const nextPct =
+                    progress.totalItems > 0
+                      ? Math.round((Math.max(0, nextDone) / progress.totalItems) * 100)
+                      : 0;
+                  recordGuideProgress(activeScheme.id, nextPct);
                   setHighlightedStep(null);
                 }}
                 accessibilityRole="checkbox"
@@ -318,9 +326,10 @@ export function GuideScreen({ navigation, route }) {
           pendingCount={progress.pendingDocsCount}
           naCount={progress.naDocsCount}
           docsPercentage={progress.docsPercentage}
-          onChangeStatus={(docIdx, status) =>
-            setDocumentStatus(activeScheme.id, docIdx, status)
-          }
+          onChangeStatus={(docIdx, status) => {
+            setDocumentStatus(activeScheme.id, docIdx, status);
+            recordGuideProgress(activeScheme.id, progress.percentage);
+          }}
           labels={{
             prepared: t('guide.docStatus.prepared'),
             pending: t('guide.docStatus.pending'),

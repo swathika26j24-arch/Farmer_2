@@ -6,6 +6,7 @@ import { OnboardingScreen, SplashScreen } from './src/screens';
 import {
   CompareSchemesProvider,
   GuideProgressProvider,
+  HistoryProvider,
   PreferencesProvider,
   SavedSchemesProvider,
   usePreferences,
@@ -89,7 +90,9 @@ export default function App() {
           <SavedSchemesProvider>
             <CompareSchemesProvider>
               <GuideProgressProvider>
-                <AppRoot stage={stage} setStage={setStage} />
+                <HistoryProvider>
+                  <AppRoot stage={stage} setStage={setStage} />
+                </HistoryProvider>
               </GuideProgressProvider>
             </CompareSchemesProvider>
           </SavedSchemesProvider>

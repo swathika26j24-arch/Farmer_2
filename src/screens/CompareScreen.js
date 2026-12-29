@@ -19,7 +19,7 @@ import {
   getSchemeText,
 } from '../data';
 import { ROUTES } from '../navigation/routes';
-import { useCompareSchemes } from '../services';
+import { useCompareSchemes, useHistory } from '../services';
 import { useTranslation } from '../translations';
 import { colors, radius, spacing } from '../theme';
 
@@ -63,6 +63,7 @@ export function CompareScreen({ navigation, route }) {
     toggleCompare,
     clearCompare,
   } = useCompareSchemes();
+  const { recordComparison } = useHistory();
 
   useEffect(() => {
     const incomingId = route?.params?.schemeId || route?.params?.scheme?.id;
@@ -81,9 +82,17 @@ export function CompareScreen({ navigation, route }) {
     .filter(Boolean);
 
   const handleToggleScheme = (schemeId) => {
+    const wasIn = isInCompare(schemeId);
     const res = toggleCompare(schemeId);
     if (res.action === 'full') {
       Alert.alert(t('compare.limitReachedTitle'), t('compare.limitReached'));
+      return;
+    }
+    if (!wasIn && res.action === 'added') {
+      const nextIds = [...compareIds, schemeId];
+      if (nextIds.length >= 2) {
+        recordComparison(nextIds);
+      }
     }
   };
 

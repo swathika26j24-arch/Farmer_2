@@ -22,7 +22,7 @@ import {
   getSchemeText,
 } from '../data';
 import { ROUTES } from '../navigation/routes';
-import { storageService } from '../services';
+import { storageService, useHistory } from '../services';
 import { useTranslation } from '../translations';
 import { colors, radius, spacing } from '../theme';
 
@@ -61,6 +61,7 @@ function ReasonList({ title, items, icon, iconColor }) {
 
 export function EligibilityScreen({ navigation, route }) {
   const { t, language } = useTranslation();
+  const { recordEligibilityCheck } = useHistory();
   const initialSchemeId = route?.params?.schemeId || route?.params?.scheme?.id || SCHEMES[0].id;
 
   const [mode, setMode] = useState('single'); // 'single' | 'all'
@@ -88,14 +89,14 @@ export function EligibilityScreen({ navigation, route }) {
   }, [route?.params?.schemeId]);
 
   const updateAnswer = (field, optionId) => {
-    setProfile((prev) => {
-      const next = {
-        ...prev,
-        [field]: prev[field] === optionId ? undefined : optionId,
-      };
-      storageService.setItem(ELIGIBILITY_STORAGE_KEY, next);
-      return next;
-    });
+    const next = {
+      ...profile,
+      [field]: profile[field] === optionId ? undefined : optionId,
+    };
+    setProfile(next);
+    storageService.setItem(ELIGIBILITY_STORAGE_KEY, next);
+    const evaluation = evaluateSchemeEligibility(activeScheme.id, next);
+    recordEligibilityCheck(activeScheme.id, evaluation.status);
   };
 
   const handleReset = async () => {

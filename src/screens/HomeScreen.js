@@ -24,11 +24,13 @@ import {
   getSchemeText,
 } from '../data';
 import { ROUTES } from '../navigation/routes';
+import { HISTORY_TYPES, useHistory } from '../services';
 import { useTranslation } from '../translations';
 import { colors, radius, shadows, spacing } from '../theme';
 
 export function HomeScreen({ navigation }) {
   const { t, language } = useTranslation();
+  const { history } = useHistory();
   const [searchQuery, setSearchQuery] = useState('');
 
   const trimmedQuery = searchQuery.trim();
@@ -118,6 +120,79 @@ export function HomeScreen({ navigation }) {
       return t('home.schemeCountOne');
     }
     return t('home.schemeCountMany').replace('{count}', String(count));
+  };
+
+  const recentHistoryPreview = useMemo(() => history.slice(0, 3), [history]);
+
+  const handleHistoryItemPress = (item) => {
+    if (item.type === HISTORY_TYPES.COMPARE) {
+      navigation.navigate(ROUTES.COMPARE);
+      return;
+    }
+    const scheme = item.schemeId ? getSchemeById(item.schemeId) : null;
+    if (item.type === HISTORY_TYPES.ELIGIBILITY_CHECK) {
+      navigation.navigate(ROUTES.ELIGIBILITY, scheme ? { schemeId: scheme.id, scheme } : undefined);
+      return;
+    }
+    if (item.type === HISTORY_TYPES.GUIDE_PROGRESS) {
+      navigation.navigate(ROUTES.GUIDE, scheme ? { schemeId: scheme.id, scheme } : undefined);
+      return;
+    }
+    if (scheme) {
+      openSchemeDetails(scheme);
+      return;
+    }
+    navigation.navigate(ROUTES.HISTORY);
+  };
+
+  const getHistoryItemMeta = (item) => {
+    const scheme = item.schemeId ? getSchemeById(item.schemeId) : null;
+    const schemeTitle = scheme ? getSchemeText(scheme, 'title', language) : '';
+    let dateLabel = '';
+    try {
+      const d = new Date(item.timestamp);
+      if (!Number.isNaN(d.getTime())) {
+        dateLabel = d.toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN', {
+          day: 'numeric',
+          month: 'short',
+        });
+      }
+    } catch {
+      dateLabel = '';
+    }
+    if (item.type === HISTORY_TYPES.COMPARE) {
+      const count = item.meta?.count || item.schemeIds?.length || 0;
+      return {
+        icon: 'git-compare-outline',
+        iconVariant: 'wheat',
+        label: t('history.typeCompare').replace('{count}', String(count)),
+        description: dateLabel,
+      };
+    }
+    if (item.type === HISTORY_TYPES.ELIGIBILITY_CHECK) {
+      return {
+        icon: 'checkmark-circle-outline',
+        iconVariant: 'soft',
+        label: schemeTitle || t('history.typeEligibility'),
+        description: dateLabel ? `${t('history.typeEligibility')} · ${dateLabel}` : t('history.typeEligibility'),
+      };
+    }
+    if (item.type === HISTORY_TYPES.GUIDE_PROGRESS) {
+      const pct = item.meta?.percentage ?? 0;
+      const pctText = t('history.typeGuide').replace('{percent}', String(pct));
+      return {
+        icon: 'book-outline',
+        iconVariant: 'primary',
+        label: schemeTitle || pctText,
+        description: dateLabel ? `${pctText} · ${dateLabel}` : pctText,
+      };
+    }
+    return {
+      icon: 'document-text-outline',
+      iconVariant: 'cream',
+      label: schemeTitle || t('history.typeViewed'),
+      description: dateLabel ? `${t('history.typeViewed')} · ${dateLabel}` : t('history.typeViewed'),
+    };
   };
 
   return (
@@ -275,17 +350,32 @@ export function HomeScreen({ navigation }) {
         onActionPress={() => navigation.navigate(ROUTES.HISTORY)}
       />
       <Card padding="none" style={styles.sectionCard}>
-        {RECENT_ACTIVITY.map((item, index) => (
-          <NavRow
-            key={item.id}
-            icon={item.icon}
-            iconVariant={item.iconVariant}
-            label={t(item.titleKey)}
-            description={t(item.timeKey)}
-            showDivider={index < RECENT_ACTIVITY.length - 1}
-            onPress={() => handleActivityPress(item)}
-          />
-        ))}
+        {recentHistoryPreview.length > 0
+          ? recentHistoryPreview.map((item, index) => {
+              const meta = getHistoryItemMeta(item);
+              return (
+                <NavRow
+                  key={item.id}
+                  icon={meta.icon}
+                  iconVariant={meta.iconVariant}
+                  label={meta.label}
+                  description={meta.description}
+                  showDivider={index < recentHistoryPreview.length - 1}
+                  onPress={() => handleHistoryItemPress(item)}
+                />
+              );
+            })
+          : RECENT_ACTIVITY.map((item, index) => (
+              <NavRow
+                key={item.id}
+                icon={item.icon}
+                iconVariant={item.iconVariant}
+                label={t(item.titleKey)}
+                description={t(item.timeKey)}
+                showDivider={index < RECENT_ACTIVITY.length - 1}
+                onPress={() => handleActivityPress(item)}
+              />
+            ))}
       </Card>
 
       {/* Guide Shortcuts */}

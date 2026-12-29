@@ -12,3 +12,9 @@ export {
   GuideProgressProvider,
   useGuideProgress,
 } from './GuideProgressContext';
+export {
+  HISTORY_STORAGE_KEY,
+  HISTORY_TYPES,
+  HistoryProvider,
+  useHistory,
+} from './HistoryContext';

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Alert, Linking, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -18,7 +18,7 @@ import {
   getSchemeText,
 } from '../data';
 import { ROUTES } from '../navigation/routes';
-import { useCompareSchemes, useGuideProgress, useSavedSchemes } from '../services';
+import { useCompareSchemes, useGuideProgress, useHistory, useSavedSchemes } from '../services';
 import { useTranslation } from '../translations';
 import { colors, radius, spacing } from '../theme';
 
@@ -42,6 +42,7 @@ export function DetailsScreen({ navigation, route }) {
   const { isSaved, toggleSaved } = useSavedSchemes();
   const { isInCompare } = useCompareSchemes();
   const { getSchemeProgress, setDocumentStatus } = useGuideProgress();
+  const { recordViewScheme } = useHistory();
   const scheme =
     route?.params?.scheme ||
     getSchemeById(route?.params?.schemeId) ||
@@ -52,6 +53,14 @@ export function DetailsScreen({ navigation, route }) {
     : route?.params?.title || t('details.defaultItem');
   const bookmarked = scheme ? isSaved(scheme.id) : false;
   const inCompare = scheme ? isInCompare(scheme.id) : false;
+
+  useEffect(() => {
+    if (scheme?.id) {
+      recordViewScheme(scheme.id);
+    }
+    // Record once per viewed schemeId
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scheme?.id]);
 
   const benefits = getSchemeList(scheme, 'benefits', language);
   const eligibility = getSchemeList(scheme, 'eligibility', language);
