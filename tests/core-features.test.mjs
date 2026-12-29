@@ -12,6 +12,8 @@ import {
 import { createReminderRecordStore } from '../src/services/reminderRecordStore.js';
 import { filterActiveReminderRecords } from '../src/services/reminderRecordUtils.js';
 import { getReminderSchemeId } from '../src/services/notificationNavigation.js';
+import { isApprovedOfficialUrl } from '../src/services/officialLinkService.js';
+import { OFFICIAL_RESOURCES } from '../src/data/helpContent.js';
 
 test('bundled scheme catalog is identified as sample data', () => {
   assert.equal(SCHEMES_DATASET_META.isSampleData, true);
@@ -155,5 +157,14 @@ test('eligibility reports unmet rules separately from unanswered questions', () 
   assert.equal(result.notMetReasons.length, 2);
   assert.deepEqual(result.missingInfo.map(({ field }) => field), ['hasBasicDocs']);
   assert.deepEqual(result.score, { met: 0, notMet: 2, missing: 1, total: 3 });
+});
+
+test('only allowlisted HTTPS government links can be opened', () => {
+  assert.ok(SCHEMES.every((scheme) => isApprovedOfficialUrl(scheme.officialUrl)));
+  assert.ok(OFFICIAL_RESOURCES.every((resource) => isApprovedOfficialUrl(resource.url)));
+  assert.equal(isApprovedOfficialUrl('http://pmkisan.gov.in'), false);
+  assert.equal(isApprovedOfficialUrl('https://pmkisan.gov.in.attacker.example'), false);
+  assert.equal(isApprovedOfficialUrl('javascript:alert(1)'), false);
+  assert.equal(isApprovedOfficialUrl('https://user@pmkisan.gov.in'), false);
 });
 

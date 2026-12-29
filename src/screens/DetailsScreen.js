@@ -19,6 +19,7 @@ import {
   getSchemeList,
   getSchemeText,
 } from '../data';
+import { isApprovedOfficialUrl } from '../services/officialLinkService';
 import { ROUTES } from '../navigation/routes';
 import {
   DATA_ORIGIN,
@@ -108,6 +109,13 @@ export function DetailsScreen({ navigation, route }) {
 
   const handleOpenPortal = async () => {
     if (!scheme?.officialUrl) {
+      return;
+    }
+    if (!isApprovedOfficialUrl(scheme.officialUrl)) {
+      Alert.alert(
+        t('errors.linkOpenTitle'),
+        `${t('errors.linkOpenMessage')}\n${scheme.officialUrl}`
+      );
       return;
     }
     try {

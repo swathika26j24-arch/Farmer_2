@@ -14,6 +14,7 @@ import {
 } from '../components';
 import { FAQS, OFFICIAL_RESOURCES } from '../data';
 import { ROUTES } from '../navigation/routes';
+import { isApprovedOfficialUrl } from '../services/officialLinkService';
 import { useTranslation } from '../translations';
 import { colors, spacing } from '../theme';
 
@@ -35,6 +36,10 @@ export function HelpScreen({ navigation }) {
   }, [faqQuery, t]);
 
   const handleOpenResource = async (url) => {
+    if (!isApprovedOfficialUrl(url)) {
+      Alert.alert(t('errors.linkOpenTitle'), t('errors.linkOpenMessage'));
+      return;
+    }
     try {
       const supported = await Linking.canOpenURL(url);
       if (supported) {
