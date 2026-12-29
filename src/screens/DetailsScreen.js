@@ -17,7 +17,7 @@ import {
   getSchemeText,
 } from '../data';
 import { ROUTES } from '../navigation/routes';
-import { useSavedSchemes } from '../services';
+import { useCompareSchemes, useSavedSchemes } from '../services';
 import { useTranslation } from '../translations';
 import { colors, radius, spacing } from '../theme';
 
@@ -39,6 +39,7 @@ function BulletList({ items, icon = 'checkmark-circle-outline', iconColor = colo
 export function DetailsScreen({ navigation, route }) {
   const { t, language } = useTranslation();
   const { isSaved, toggleSaved } = useSavedSchemes();
+  const { isInCompare } = useCompareSchemes();
   const scheme =
     route?.params?.scheme ||
     getSchemeById(route?.params?.schemeId) ||
@@ -48,6 +49,7 @@ export function DetailsScreen({ navigation, route }) {
     ? getSchemeText(scheme, 'title', language)
     : route?.params?.title || t('details.defaultItem');
   const bookmarked = scheme ? isSaved(scheme.id) : false;
+  const inCompare = scheme ? isInCompare(scheme.id) : false;
 
   const benefits = getSchemeList(scheme, 'benefits', language);
   const eligibility = getSchemeList(scheme, 'eligibility', language);
@@ -127,9 +129,9 @@ export function DetailsScreen({ navigation, route }) {
         />
         <Button
           title={t('details.compareAction')}
-          variant="outline"
+          variant={inCompare ? 'secondary' : 'outline'}
           size="sm"
-          leftIcon="git-compare-outline"
+          leftIcon={inCompare ? 'checkmark-circle-outline' : 'git-compare-outline'}
           onPress={handleCompare}
           fullWidth={false}
           style={styles.actionHalf}

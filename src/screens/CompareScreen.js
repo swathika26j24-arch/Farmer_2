@@ -1,33 +1,51 @@
-import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import {
   AppText,
   Badge,
   Button,
   Card,
   Divider,
+  EmptyState,
   FilterChip,
   ScreenContainer,
+  SectionHeader,
 } from '../components';
-import { GOVERNMENT_LEVEL_OPTIONS, SCHEMES, getSchemeById, getSchemeText } from '../data';
+import {
+  SCHEMES,
+  getSchemeById,
+  getSchemeList,
+  getSchemeText,
+} from '../data';
 import { ROUTES } from '../navigation/routes';
+import { useCompareSchemes } from '../services';
 import { useTranslation } from '../translations';
-import { colors, spacing } from '../theme';
+import { colors, radius, spacing } from '../theme';
 
-function CompareRow({ label, leftValue, rightValue }) {
+const COLUMN_WIDTH = 228;
+
+function ComparisonSection({ label, icon, schemes, renderCell }) {
   return (
-    <View style={styles.rowWrap}>
-      <AppText variant="label" color={colors.textSecondary} style={styles.rowLabel}>
-        {label}
-      </AppText>
-      <View style={styles.rowCols}>
-        <AppText variant="caption" color={colors.soilBrown} style={styles.colText}>
-          {leftValue}
+    <View style={styles.sectionBlock}>
+      <View style={styles.sectionTitleRow}>
+        <Ionicons name={icon} size={15} color={colors.primary} />
+        <AppText variant="label" color={colors.primary}>
+          {label}
         </AppText>
-        <View style={styles.colDivider} />
-        <AppText variant="caption" color={colors.soilBrown} style={styles.colText}>
-          {rightValue}
-        </AppText>
+      </View>
+      <View style={styles.cellsRow}>
+        {schemes.map((scheme, colIdx) => (
+          <View
+            key={`${label}-${scheme.id}`}
+            style={[
+              styles.cell,
+              colIdx < schemes.length - 1 && styles.cellBorderRight,
+            ]}
+          >
+            {renderCell(scheme)}
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -35,32 +53,41 @@ function CompareRow({ label, leftValue, rightValue }) {
 
 export function CompareScreen({ navigation, route }) {
   const { t, language } = useTranslation();
-  const initialLeft = route?.params?.schemeId || SCHEMES[0].id;
-  const fallbackRight = SCHEMES.find((s) => s.id !== initialLeft)?.id || SCHEMES[1].id;
-
-  const [leftId, setLeftId] = useState(initialLeft);
-  const [rightId, setRightId] = useState(fallbackRight);
+  const {
+    compareIds,
+    maxCount,
+    isLoaded,
+    isInCompare,
+    addToCompare,
+    removeFromCompare,
+    toggleCompare,
+    clearCompare,
+  } = useCompareSchemes();
 
   useEffect(() => {
-    if (route?.params?.schemeId) {
-      setLeftId(route.params.schemeId);
-      setRightId((prev) =>
-        prev === route.params.schemeId
-          ? SCHEMES.find((s) => s.id !== route.params.schemeId)?.id || prev
-          : prev
-      );
+    const incomingId = route?.params?.schemeId || route?.params?.scheme?.id;
+    if (isLoaded && incomingId && !isInCompare(incomingId)) {
+      const result = addToCompare(incomingId);
+      if (!result.added && result.reason === 'full') {
+        Alert.alert(t('compare.limitReachedTitle'), t('compare.limitReached'));
+      }
     }
-  }, [route?.params?.schemeId]);
+    // Only react to incoming navigation params or initial hydration
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route?.params?.schemeId, isLoaded]);
 
-  const leftScheme = getSchemeById(leftId) || SCHEMES[0];
-  const rightScheme = getSchemeById(rightId) || SCHEMES[1];
+  const selectedSchemes = compareIds
+    .map((id) => getSchemeById(id))
+    .filter(Boolean);
 
-  const getGovLevelLabel = (code) => {
-    const match = GOVERNMENT_LEVEL_OPTIONS.find((opt) => opt.id === code);
-    return match ? t(match.labelKey) : code || '—';
+  const handleToggleScheme = (schemeId) => {
+    const res = toggleCompare(schemeId);
+    if (res.action === 'full') {
+      Alert.alert(t('compare.limitReachedTitle'), t('compare.limitReached'));
+    }
   };
 
-  const openScheme = (scheme) => {
+  const openDetails = (scheme) => {
     navigation.navigate(ROUTES.DETAILS, {
       schemeId: scheme.id,
       title: getSchemeText(scheme, 'title', language),
@@ -77,102 +104,243 @@ export function CompareScreen({ navigation, route }) {
         {t('compare.subtitle')}
       </AppText>
 
-      <AppText variant="label" color={colors.primary} style={styles.selectorLabel}>
-        {t('compare.selectLeft')}
-      </AppText>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-        {SCHEMES.map((item) => (
-          <FilterChip
-            key={`l-${item.id}`}
-            label={getSchemeText(item, 'badge', language)}
-            active={leftId === item.id}
-            onPress={() => setLeftId(item.id)}
-          />
-        ))}
-      </ScrollView>
-
-      <AppText variant="label" color={colors.soilBrown} style={styles.selectorLabel}>
-        {t('compare.selectRight')}
-      </AppText>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-        {SCHEMES.map((item) => (
-          <FilterChip
-            key={`r-${item.id}`}
-            label={getSchemeText(item, 'badge', language)}
-            active={rightId === item.id}
-            onPress={() => setRightId(item.id)}
-          />
-        ))}
-      </ScrollView>
-
-      <Card variant="elevated" padding="md" style={styles.card}>
-        <View style={styles.colHeaderRow}>
-          <View style={styles.colHeader}>
-            <Badge label={t('compare.selectLeft')} variant="terracotta" />
-            <AppText variant="h3" style={styles.headerName}>
-              {getSchemeText(leftScheme, 'title', language)}
+      {/* Count & Clear Bar */}
+      <View style={styles.toolbar}>
+        <Badge
+          label={t('compare.countBadge')
+            .replace('{count}', String(selectedSchemes.length))
+            .replace('{max}', String(maxCount))}
+          variant={selectedSchemes.length === maxCount ? 'terracotta' : 'wheat'}
+        />
+        {selectedSchemes.length > 0 ? (
+          <Pressable onPress={clearCompare} hitSlop={8} style={styles.clearBtn}>
+            <Ionicons name="trash-outline" size={16} color={colors.primary} />
+            <AppText variant="caption" color={colors.primary} style={styles.clearText}>
+              {t('compare.clearComparison')}
             </AppText>
-          </View>
-          <View style={styles.colDivider} />
-          <View style={styles.colHeader}>
-            <Badge label={t('compare.selectRight')} variant="wheat" />
-            <AppText variant="h3" style={styles.headerName}>
-              {getSchemeText(rightScheme, 'title', language)}
-            </AppText>
-          </View>
-        </View>
+          </Pressable>
+        ) : null}
+      </View>
 
-        <Divider verticalSpacing="md" />
-        <CompareRow
-          label={t('compare.rowBenefit')}
-          leftValue={getSchemeText(leftScheme, 'benefit', language)}
-          rightValue={getSchemeText(rightScheme, 'benefit', language)}
-        />
-        <Divider verticalSpacing="sm" />
-        <CompareRow
-          label={t('compare.rowState')}
-          leftValue={getSchemeText(leftScheme, 'state', language)}
-          rightValue={getSchemeText(rightScheme, 'state', language)}
-        />
-        <Divider verticalSpacing="sm" />
-        <CompareRow
-          label={t('compare.rowDocs')}
-          leftValue={`${leftScheme.documentsCount}`}
-          rightValue={`${rightScheme.documentsCount}`}
-        />
-        <Divider verticalSpacing="sm" />
-        <CompareRow
-          label={t('compare.rowGovLevel')}
-          leftValue={getGovLevelLabel(leftScheme.governmentLevel)}
-          rightValue={getGovLevelLabel(rightScheme.governmentLevel)}
-        />
-        <Divider verticalSpacing="sm" />
-        <CompareRow
-          label={t('compare.rowStatus')}
-          leftValue={getSchemeText(leftScheme, 'verificationStatus', language)}
-          rightValue={getSchemeText(rightScheme, 'verificationStatus', language)}
-        />
-
-        <Divider verticalSpacing="md" />
-        <View style={styles.detailButtons}>
-          <Button
-            title={t('compare.openDetails')}
-            variant="primary"
-            size="sm"
-            onPress={() => openScheme(leftScheme)}
-            fullWidth={false}
-            style={styles.halfBtn}
-          />
-          <Button
-            title={t('compare.openDetails')}
-            variant="outline"
-            size="sm"
-            onPress={() => openScheme(rightScheme)}
-            fullWidth={false}
-            style={styles.halfBtn}
-          />
+      {/* Add / Remove Chips */}
+      <SectionHeader title={t('compare.addSchemesTitle')} />
+      <Card variant="elevated" padding="md" style={styles.pickerCard}>
+        <View style={styles.chipsWrap}>
+          {SCHEMES.map((scheme) => {
+            const active = isInCompare(scheme.id);
+            return (
+              <FilterChip
+                key={scheme.id}
+                label={getSchemeText(scheme, 'badge', language).replace(/^Sample · |^மாதிரி · /, '')}
+                icon={active ? 'checkmark-circle' : 'add-circle-outline'}
+                active={active}
+                onPress={() => handleToggleScheme(scheme.id)}
+              />
+            );
+          })}
         </View>
+        {selectedSchemes.length === maxCount ? (
+          <AppText variant="caption" color={colors.primary} style={styles.limitNote}>
+            {t('compare.limitReached')}
+          </AppText>
+        ) : selectedSchemes.length === 1 ? (
+          <AppText variant="caption" color={colors.textSecondary} style={styles.limitNote}>
+            {t('compare.addOneMoreHint')}
+          </AppText>
+        ) : null}
       </Card>
+
+      {/* Comparison Matrix or Empty State */}
+      {selectedSchemes.length === 0 ? (
+        <EmptyState
+          icon="git-compare-outline"
+          title={t('compare.emptyTitle')}
+          description={t('compare.emptyDescription')}
+          actionLabel={t('compare.openSchemes')}
+          onActionPress={() =>
+            navigation.navigate(ROUTES.MAIN_TABS, { screen: ROUTES.SCHEMES })
+          }
+          style={styles.emptyCard}
+        />
+      ) : (
+        <>
+          {selectedSchemes.length > 1 ? (
+            <AppText variant="caption" color={colors.textSecondary} style={styles.swipeHint}>
+              {t('compare.swipeHint')}
+            </AppText>
+          ) : null}
+
+          <Card variant="elevated" padding="none" style={styles.matrixCard}>
+            <ScrollView horizontal showsHorizontalScrollIndicator>
+              <View>
+                {/* Scheme Column Headers */}
+                <View style={styles.headerRow}>
+                  {selectedSchemes.map((scheme, colIdx) => (
+                    <View
+                      key={`head-${scheme.id}`}
+                      style={[
+                        styles.headerCell,
+                        colIdx < selectedSchemes.length - 1 && styles.cellBorderRight,
+                      ]}
+                    >
+                      <View style={styles.headerTop}>
+                        <Badge
+                          label={getSchemeText(scheme, 'badge', language)}
+                          variant="wheat"
+                        />
+                        <Pressable
+                          onPress={() => removeFromCompare(scheme.id)}
+                          hitSlop={8}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('compare.removeLabel')}
+                          style={styles.removeBtn}
+                        >
+                          <Ionicons name="close" size={16} color={colors.soilBrown} />
+                        </Pressable>
+                      </View>
+                      <AppText variant="h3" style={styles.headerTitle} numberOfLines={2}>
+                        {getSchemeText(scheme, 'title', language)}
+                      </AppText>
+                      <Button
+                        title={t('compare.openDetails')}
+                        variant="outline"
+                        size="sm"
+                        onPress={() => openDetails(scheme)}
+                        style={styles.headerBtn}
+                      />
+                    </View>
+                  ))}
+                </View>
+
+                <Divider />
+
+                {/* Benefits */}
+                <ComparisonSection
+                  label={t('compare.rowBenefits')}
+                  icon="gift-outline"
+                  schemes={selectedSchemes}
+                  renderCell={(scheme) => {
+                    const benefits = getSchemeList(scheme, 'benefits', language);
+                    return (
+                      <View style={styles.listStack}>
+                        {benefits.map((item, i) => (
+                          <AppText key={i} variant="caption" color={colors.soilBrown}>
+                            • {item}
+                          </AppText>
+                        ))}
+                      </View>
+                    );
+                  }}
+                />
+
+                <Divider />
+
+                {/* Eligibility */}
+                <ComparisonSection
+                  label={t('compare.rowEligibility')}
+                  icon="checkmark-circle-outline"
+                  schemes={selectedSchemes}
+                  renderCell={(scheme) => {
+                    const criteria = getSchemeList(scheme, 'eligibility', language);
+                    return (
+                      <View style={styles.listStack}>
+                        {criteria.map((item, i) => (
+                          <AppText key={i} variant="caption" color={colors.soilBrown}>
+                            • {item}
+                          </AppText>
+                        ))}
+                      </View>
+                    );
+                  }}
+                />
+
+                <Divider />
+
+                {/* Documents */}
+                <ComparisonSection
+                  label={t('compare.rowDocuments')}
+                  icon="document-text-outline"
+                  schemes={selectedSchemes}
+                  renderCell={(scheme) => {
+                    const docs = getSchemeList(scheme, 'documents', language);
+                    return (
+                      <View style={styles.listStack}>
+                        <Badge
+                          label={`${docs.length} ${t('schemes.docsShort')}`}
+                          variant="cream"
+                        />
+                        {docs.map((item, i) => (
+                          <AppText key={i} variant="caption" color={colors.soilBrown}>
+                            • {item}
+                          </AppText>
+                        ))}
+                      </View>
+                    );
+                  }}
+                />
+
+                <Divider />
+
+                {/* Application Steps */}
+                <ComparisonSection
+                  label={t('compare.rowSteps')}
+                  icon="list-outline"
+                  schemes={selectedSchemes}
+                  renderCell={(scheme) => {
+                    const steps = getSchemeList(scheme, 'steps', language);
+                    return (
+                      <View style={styles.listStack}>
+                        {steps.map((item, i) => (
+                          <AppText key={i} variant="caption" color={colors.soilBrown}>
+                            {i + 1}. {item}
+                          </AppText>
+                        ))}
+                      </View>
+                    );
+                  }}
+                />
+
+                <Divider />
+
+                {/* State / Coverage */}
+                <ComparisonSection
+                  label={t('compare.rowState')}
+                  icon="location-outline"
+                  schemes={selectedSchemes}
+                  renderCell={(scheme) => (
+                    <AppText variant="caption" color={colors.soilBrown} style={styles.boldCaption}>
+                      {getSchemeText(scheme, 'state', language)}
+                    </AppText>
+                  )}
+                />
+
+                <Divider />
+
+                {/* Verification Status */}
+                <ComparisonSection
+                  label={t('compare.rowStatus')}
+                  icon="shield-outline"
+                  schemes={selectedSchemes}
+                  renderCell={(scheme) => (
+                    <Badge
+                      label={getSchemeText(scheme, 'verificationStatus', language)}
+                      variant="cream"
+                    />
+                  )}
+                />
+              </View>
+            </ScrollView>
+          </Card>
+
+          <Button
+            title={t('compare.clearComparison')}
+            variant="outline"
+            leftIcon="trash-outline"
+            onPress={clearCompare}
+            style={styles.bottomBtn}
+          />
+        </>
+      )}
 
       <Button
         title={t('compare.openSchemes')}
@@ -190,53 +358,109 @@ const styles = StyleSheet.create({
   subtitle: {
     marginBottom: spacing.md,
   },
-  selectorLabel: {
-    marginBottom: spacing.xs,
-  },
-  chipsRow: {
-    gap: spacing.sm,
-    paddingBottom: spacing.sm + 4,
-  },
-  card: {
-    marginTop: spacing.xs,
-    marginBottom: spacing.lg,
-  },
-  colHeaderRow: {
+  toolbar: {
     flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
     gap: spacing.sm,
   },
-  colHeader: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  headerName: {
-    marginTop: 2,
-  },
-  colDivider: {
-    width: 1,
-    backgroundColor: colors.divider,
-  },
-  rowWrap: {
-    gap: spacing.xs,
-  },
-  rowLabel: {
-    fontSize: 11,
-  },
-  rowCols: {
+  clearBtn: {
     flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.xs,
+  },
+  clearText: {
+    fontWeight: '700',
+  },
+  pickerCard: {
+    marginBottom: spacing.md,
+  },
+  chipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
-  colText: {
-    flex: 1,
+  limitNote: {
+    marginTop: spacing.sm + 2,
     fontWeight: '600',
   },
-  detailButtons: {
+  emptyCard: {
+    marginBottom: spacing.lg,
+  },
+  swipeHint: {
+    marginBottom: spacing.xs + 2,
+    fontWeight: '600',
+  },
+  matrixCard: {
+    marginBottom: spacing.md,
+  },
+  headerRow: {
     flexDirection: 'row',
+    backgroundColor: colors.secondarySoft,
+  },
+  headerCell: {
+    width: COLUMN_WIDTH,
+    padding: spacing.md,
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  halfBtn: {
-    flex: 1,
+  headerTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+  },
+  removeBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    minHeight: 46,
+  },
+  headerBtn: {
+    marginTop: 2,
+  },
+  sectionBlock: {
+    backgroundColor: colors.surface,
+  },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.background,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 4,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.divider,
+  },
+  cellsRow: {
+    flexDirection: 'row',
+  },
+  cell: {
+    width: COLUMN_WIDTH,
+    padding: spacing.md,
+  },
+  cellBorderRight: {
+    borderRightWidth: 1,
+    borderRightColor: colors.divider,
+  },
+  listStack: {
+    gap: spacing.xs + 2,
+  },
+  boldCaption: {
+    fontWeight: '600',
+  },
+  bottomBtn: {
+    marginBottom: spacing.sm,
   },
 });
 
