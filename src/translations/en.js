@@ -34,6 +34,7 @@ const en = {
     next: 'Next',
     getStarted: 'Get Started',
     languageToggleLabel: 'Language',
+    slidePosition: 'Slide {number} of {total}',
     slides: {
       discovery: {
         badge: 'Step 1 of 3',

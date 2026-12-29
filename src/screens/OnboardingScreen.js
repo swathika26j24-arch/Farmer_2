@@ -219,7 +219,13 @@ export function OnboardingScreen({ onComplete }) {
       <View style={styles.topBar}>
         <LanguageToggle compact />
         {!isLastSlide ? (
-          <Pressable onPress={handleSkip} hitSlop={10} style={styles.skipButton}>
+          <Pressable
+            onPress={handleSkip}
+            hitSlop={10}
+            style={styles.skipButton}
+            accessibilityRole="button"
+            accessibilityLabel={t('onboarding.skip')}
+          >
             <AppText variant="h3" color={colors.primary}>
               {t('onboarding.skip')}
             </AppText>
@@ -261,6 +267,12 @@ export function OnboardingScreen({ onComplete }) {
                 }}
                 hitSlop={8}
                 style={[styles.dot, active ? styles.activeDot : styles.inactiveDot]}
+                accessibilityRole="tab"
+                accessibilityLabel={t('onboarding.slidePosition', {
+                  number: index + 1,
+                  total: slides.length,
+                })}
+                accessibilityState={{ selected: active }}
               />
             );
           })}

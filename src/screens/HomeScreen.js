@@ -222,6 +222,8 @@ export function HomeScreen({ navigation }) {
             onPress={() => navigation.navigate(ROUTES.PROFILE)}
             hitSlop={8}
             style={({ pressed }) => [styles.heroGhostBtn, pressed && styles.pressedFade]}
+            accessibilityRole="button"
+            accessibilityLabel={t('home.openProfile')}
           >
             <Ionicons name="person-circle-outline" size={18} color={colors.white} />
             <AppText variant="bodySmall" color={colors.white} style={styles.heroGhostText}>
@@ -246,7 +248,12 @@ export function HomeScreen({ navigation }) {
             <AppText variant="label" color={colors.soilBrown}>
               {t('home.searchResultsTitle')} ({searchResults.length})
             </AppText>
-            <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
+            <Pressable
+              onPress={() => setSearchQuery('')}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('home.clearSearch')}
+            >
               <AppText variant="caption" color={colors.primary} style={styles.clearLink}>
                 {t('home.clearSearch')}
               </AppText>
@@ -270,6 +277,8 @@ export function HomeScreen({ navigation }) {
               <Pressable
                 onPress={handleSearchSubmit}
                 style={({ pressed }) => [styles.seeAllFooter, pressed && styles.pressedSurface]}
+                accessibilityRole="button"
+                accessibilityLabel={t('home.seeAllResults')}
               >
                 <AppText variant="bodySmall" color={colors.primary} style={styles.seeAllText}>
                   {t('home.seeAllResults')}
@@ -301,6 +310,8 @@ export function HomeScreen({ navigation }) {
             key={action.key}
             onPress={() => navigation.navigate(action.route)}
             style={({ pressed }) => [styles.quickPill, pressed && styles.pressedSurface]}
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
           >
             <IconBadge name={action.icon} variant={action.iconVariant} size="sm" />
             <AppText variant="caption" color={colors.soilBrown} style={styles.quickLabel} numberOfLines={1}>
@@ -324,6 +335,8 @@ export function HomeScreen({ navigation }) {
               key={category.id}
               onPress={() => handleCategoryPress(category)}
               style={({ pressed }) => [styles.categoryTile, pressed && styles.pressedSurface]}
+              accessibilityRole="button"
+              accessibilityLabel={t(category.labelKey)}
             >
               <IconBadge name={category.icon} variant={category.iconVariant} size="sm" round />
               <AppText

@@ -46,6 +46,7 @@ export function FilterSheetModal({
   visible,
   onClose,
   title,
+  closeLabel,
   allLabel,
   clearAllLabel,
   applyLabel,
@@ -75,12 +76,18 @@ export function FilterSheetModal({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
+        <Pressable accessible={false} style={styles.backdrop} onPress={onClose} />
         <View style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.header}>
             <AppText variant="h2">{title}</AppText>
-            <Pressable onPress={onClose} hitSlop={10} style={styles.closeBtn}>
+            <Pressable
+              onPress={onClose}
+              hitSlop={10}
+              style={styles.closeBtn}
+              accessibilityRole="button"
+              accessibilityLabel={closeLabel}
+            >
               <Ionicons name="close" size={22} color={colors.soilBrown} />
             </Pressable>
           </View>

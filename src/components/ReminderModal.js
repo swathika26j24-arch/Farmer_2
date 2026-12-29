@@ -85,12 +85,18 @@ export function ReminderModal({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
       <View style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={handleClose} />
+        <Pressable accessible={false} style={styles.backdrop} onPress={handleClose} />
         <View style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.header}>
             <AppText variant="h2">{t('reminders.modalTitle')}</AppText>
-            <Pressable onPress={handleClose} hitSlop={10} style={styles.closeBtn}>
+            <Pressable
+              onPress={handleClose}
+              hitSlop={10}
+              style={styles.closeBtn}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.close')}
+            >
               <Ionicons name="close" size={22} color={colors.soilBrown} />
             </Pressable>
           </View>

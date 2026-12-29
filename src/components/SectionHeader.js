@@ -15,7 +15,12 @@ export function SectionHeader({ title, subtitle, actionLabel, onActionPress, sty
         ) : null}
       </View>
       {actionLabel && onActionPress ? (
-        <Pressable onPress={onActionPress} hitSlop={8}>
+        <Pressable
+          onPress={onActionPress}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
+        >
           <AppText variant="bodySmall" color={colors.primary} style={styles.action}>
             {actionLabel}
           </AppText>

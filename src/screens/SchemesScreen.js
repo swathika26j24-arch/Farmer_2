@@ -280,7 +280,13 @@ export function SchemesScreen({ navigation, route }) {
           <View style={styles.statusBadgesRow}>
             <DataStatusBadge origin={DATA_ORIGIN.SAMPLE} />
             {isCached ? <DataStatusBadge origin={DATA_ORIGIN.CACHED} /> : null}
-            <Pressable onPress={refreshLocalCache} hitSlop={8} style={styles.refreshBtn}>
+            <Pressable
+              onPress={refreshLocalCache}
+              hitSlop={8}
+              style={styles.refreshBtn}
+              accessibilityRole="button"
+              accessibilityLabel={t('offline.refreshCache')}
+            >
               <Ionicons name="refresh-outline" size={14} color={colors.primary} />
               <AppText variant="caption" color={colors.primary} style={styles.clearLink}>
                 {t('offline.refreshCache')}
@@ -313,7 +319,12 @@ export function SchemesScreen({ navigation, route }) {
             {resultsLabel}
           </AppText>
           {hasAnyFilter ? (
-            <Pressable onPress={handleClearAll} hitSlop={8}>
+            <Pressable
+              onPress={handleClearAll}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('filters.clearAll')}
+            >
               <AppText variant="caption" color={colors.primary} style={styles.clearLink}>
                 {t('filters.clearAll')}
               </AppText>
@@ -369,6 +380,8 @@ export function SchemesScreen({ navigation, route }) {
           <Pressable
             onPress={() => setFilterModalVisible(true)}
             accessibilityRole="button"
+            accessibilityLabel={t('filters.title')}
+            accessibilityState={{ selected: activeFilterCount > 0 }}
             style={({ pressed }) => [
               styles.filterBtn,
               activeFilterCount > 0 && styles.filterBtnActive,
@@ -452,6 +465,7 @@ export function SchemesScreen({ navigation, route }) {
         visible={filterModalVisible}
         onClose={() => setFilterModalVisible(false)}
         title={t('filters.sheetTitle')}
+        closeLabel={t('common.close')}
         allLabel={t('filters.all')}
         clearAllLabel={t('filters.clearAll')}
         applyLabel={applyButtonLabel}

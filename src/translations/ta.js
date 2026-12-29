@@ -34,6 +34,7 @@ const ta = {
     next: 'அடுத்து',
     getStarted: 'தொடங்கு',
     languageToggleLabel: 'மொழி',
+    slidePosition: 'படி {number} / {total}',
     slides: {
       discovery: {
         badge: 'படி 1 / 3',
