@@ -14,3 +14,11 @@ export {
   getCategoryCount,
   filterSchemes,
 } from './schemes';
+export {
+  ELIGIBILITY_STORAGE_KEY,
+  ELIGIBILITY_QUESTIONS,
+  SCHEME_ELIGIBILITY_RULES,
+  getQuestionsForScheme,
+  evaluateSchemeEligibility,
+  evaluateAllSchemes,
+} from './eligibilityRules';
