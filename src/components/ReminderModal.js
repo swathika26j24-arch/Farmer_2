@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { REMINDER_PRESETS, REMINDER_TYPES } from '../services/remindersService';
+import { usePreferences } from '../services/PreferencesContext';
 import { useReminders } from '../services/RemindersContext';
 import { useTranslation } from '../translations';
 import { colors, radius, shadows, spacing } from '../theme';
@@ -20,6 +21,7 @@ export function ReminderModal({
   onScheduled,
 }) {
   const { t } = useTranslation();
+  const { settings } = usePreferences();
   const { permissionStatus, scheduleReminder } = useReminders();
   const [type, setType] = useState(defaultType);
   const [presetId, setPresetId] = useState('1d');
@@ -81,6 +83,12 @@ export function ReminderModal({
   };
 
   const isDenied = permissionStatus === 'denied' || feedback?.kind === 'denied';
+  const remindersDisabledInSettings = settings?.notificationsEnabled === false;
+  const typeDisabledInSettings =
+    !remindersDisabledInSettings &&
+    ((type === REMINDER_TYPES.DOCUMENT_PREP && settings?.docRemindersEnabled === false) ||
+      (type === REMINDER_TYPES.FOLLOW_UP && settings?.followUpRemindersEnabled === false));
+  const scheduleDisabled = remindersDisabledInSettings || typeDisabledInSettings;
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
@@ -109,8 +117,26 @@ export function ReminderModal({
               </AppText>
             ) : null}
 
-            {/* Permission Denied / Unavailable Notice */}
-            {isDenied ? (
+            {/* Permission Denied / Disabled in Settings / Unavailable Notice */}
+            {remindersDisabledInSettings ? (
+              <Card variant="cream" padding="sm" style={styles.noticeCard}>
+                <View style={styles.noticeHeader}>
+                  <Ionicons name="notifications-off-outline" size={18} color={colors.primary} />
+                  <AppText variant="label" color={colors.primary}>
+                    {t('reminders.disabledInSettingsTitle')}
+                  </AppText>
+                </View>
+                <AppText variant="caption" color={colors.soilBrown}>
+                  {t('reminders.disabledInSettingsBody')}
+                </AppText>
+              </Card>
+            ) : typeDisabledInSettings ? (
+              <Card variant="cream" padding="sm" style={styles.noticeCard}>
+                <AppText variant="caption" color={colors.soilBrown}>
+                  {t('reminders.typeDisabledInSettingsBody')}
+                </AppText>
+              </Card>
+            ) : isDenied ? (
               <Card variant="cream" padding="md" style={styles.noticeCard}>
                 <View style={styles.noticeHeader}>
                   <Ionicons name="notifications-off-outline" size={18} color={colors.primary} />
@@ -197,6 +223,7 @@ export function ReminderModal({
               variant="primary"
               leftIcon="notifications-outline"
               loading={submitting}
+              disabled={scheduleDisabled}
               onPress={handleSchedule}
               fullWidth={false}
               style={styles.scheduleBtn}
