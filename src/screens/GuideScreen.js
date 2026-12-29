@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -36,6 +36,8 @@ export function GuideScreen({ navigation, route }) {
   const [selectedId, setSelectedId] = useState(incomingId || SCHEMES[0].id);
   const [highlightedStep, setHighlightedStep] = useState(null);
   const [reminderModalVisible, setReminderModalVisible] = useState(false);
+  const screenScrollRef = useRef(null);
+  const stepChecklistY = useRef(0);
 
   useEffect(() => {
     if (incomingId) {
@@ -75,10 +77,11 @@ export function GuideScreen({ navigation, route }) {
 
   const handleResumeNextStep = () => {
     setHighlightedStep(progress.nextStepIndex);
+    screenScrollRef.current?.scrollTo({ y: stepChecklistY.current, animated: true });
   };
 
   return (
-    <ScreenContainer scrollable>
+    <ScreenContainer scrollable scrollRef={screenScrollRef}>
       <AppText variant="h1" style={styles.title}>
         {t('guide.title')}
       </AppText>
@@ -116,6 +119,9 @@ export function GuideScreen({ navigation, route }) {
             onPress={() => {
               setSelectedId(resumeScheme.id);
               setHighlightedStep(resumeProgress.nextStepIndex);
+              requestAnimationFrame(() => {
+                screenScrollRef.current?.scrollTo({ y: stepChecklistY.current, animated: true });
+              });
             }}
             fullWidth={false}
           />
@@ -245,6 +251,9 @@ export function GuideScreen({ navigation, route }) {
         variant={topic === 'apply' ? 'cream' : 'elevated'}
         padding="lg"
         style={styles.card}
+        onLayout={({ nativeEvent }) => {
+          stepChecklistY.current = nativeEvent.layout.y;
+        }}
       >
         <View style={styles.sectionTop}>
           <AppText variant="h2">{t('guide.topicApply')}</AppText>

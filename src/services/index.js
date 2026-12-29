@@ -1,15 +1,5 @@
-// Core modular services (all 9 domains + preferences)
+// Shared storage service
 export * as storageService from './storageService';
-export * as schemesService from './schemesService';
-export * as searchService from './searchService';
-export * as filtersService from './filtersService';
-export * as bookmarksService from './bookmarksService';
-export * as comparisonService from './comparisonService';
-export * as historyService from './historyService';
-export * as translationsService from './translationsService';
-export * as remindersService from './remindersService';
-export * as preferencesService from './preferencesService';
-export * as offlineCacheService from './offlineCacheService';
 
 // Preferences & Settings Context
 export {

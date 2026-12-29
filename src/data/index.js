@@ -1,4 +1,4 @@
-export { appInfo, projectFolders } from './appInfo';
+export { appInfo } from './appInfo';
 export {
   SCHEMES_DATASET_META,
   SCHEME_CATEGORIES,

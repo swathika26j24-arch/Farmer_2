@@ -11,7 +11,6 @@ export { FilterSheetModal } from './FilterSheetModal';
 export { IconBadge } from './IconBadge';
 export { LanguageToggle } from './LanguageToggle';
 export { NavRow } from './NavRow';
-export { PrimaryButton } from './PrimaryButton';
 export { ReminderModal } from './ReminderModal';
 export { SchemeCard } from './SchemeCard';
 export { ScreenContainer } from './ScreenContainer';

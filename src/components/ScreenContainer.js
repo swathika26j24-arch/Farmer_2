@@ -8,6 +8,7 @@ export function ScreenContainer({
   style,
   contentStyle,
   scrollable = false,
+  scrollRef,
   padded = true,
   edges = ['left', 'right'],
 }) {
@@ -17,6 +18,7 @@ export function ScreenContainer({
     <SafeAreaView style={[styles.safeArea, style]} edges={edges}>
       {scrollable ? (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={[styles.scrollContent, paddingStyle, contentStyle]}
           showsVerticalScrollIndicator={false}
         >
