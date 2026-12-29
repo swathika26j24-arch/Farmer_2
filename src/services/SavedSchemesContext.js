@@ -113,9 +113,9 @@ export function SavedSchemesProvider({ children }) {
     });
   }, []);
 
-  const clearSaved = useCallback(() => {
+  const clearSaved = useCallback(async () => {
     setSavedIds([]);
-    persist([]);
+    return setItem(SAVED_SCHEMES_KEY, []);
   }, []);
 
   const isSaved = useCallback(

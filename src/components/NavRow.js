@@ -17,6 +17,9 @@ export function NavRow({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={description}
       style={({ pressed }) => [
         styles.row,
         showDivider && styles.divider,

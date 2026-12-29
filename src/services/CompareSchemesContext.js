@@ -91,9 +91,9 @@ export function CompareSchemesProvider({ children }) {
     [compareIds, removeFromCompare]
   );
 
-  const clearCompare = useCallback(() => {
+  const clearCompare = useCallback(async () => {
     setCompareIds([]);
-    persist([]);
+    return setItem(COMPARE_SCHEMES_KEY, []);
   }, []);
 
   const value = useMemo(

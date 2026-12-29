@@ -157,9 +157,9 @@ export function HistoryProvider({ children }) {
     });
   }, []);
 
-  const clearHistory = useCallback(() => {
+  const clearHistory = useCallback(async () => {
     setHistory([]);
-    persist([]);
+    return setItem(HISTORY_STORAGE_KEY, []);
   }, []);
 
   const value = useMemo(

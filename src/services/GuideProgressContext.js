@@ -158,9 +158,9 @@ export function GuideProgressProvider({ children }) {
     });
   }, []);
 
-  const resetAllProgress = useCallback(() => {
+  const resetAllProgress = useCallback(async () => {
     setProgressByScheme({});
-    persist({});
+    return setItem(GUIDE_PROGRESS_KEY, {});
   }, []);
 
   const getSchemeProgress = useCallback(

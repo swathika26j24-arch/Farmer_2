@@ -125,6 +125,7 @@ export function HelpScreen({ navigation }) {
                   onPress={() => setExpandedId(expanded ? null : faq.id)}
                   style={({ pressed }) => [styles.faqHeader, pressed && styles.pressed]}
                   accessibilityRole="button"
+                  accessibilityLabel={t(faq.qKey)}
                   accessibilityState={{ expanded }}
                 >
                   <AppText variant="h3" style={styles.flexText}>
@@ -171,6 +172,7 @@ export function HelpScreen({ navigation }) {
               onPress={() => handleOpenResource(res.url)}
               style={({ pressed }) => [styles.resourceRow, pressed && styles.pressed]}
               accessibilityRole="link"
+              accessibilityLabel={`${t(res.titleKey)}. ${t(res.descKey)}`}
             >
               <IconBadge name={res.icon} variant="wheat" size="sm" />
               <View style={styles.resourceText}>

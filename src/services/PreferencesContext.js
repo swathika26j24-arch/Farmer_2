@@ -45,7 +45,7 @@ export function PreferencesProvider({ children, onReplayOnboarding }) {
   const resetSettings = useCallback(async () => {
     const defaults = { ...DEFAULT_USER_SETTINGS };
     setSettings(defaults);
-    await setUserSettings(defaults);
+    return setUserSettings(defaults);
   }, []);
 
   const hydrateOnboarding = useCallback(async () => {

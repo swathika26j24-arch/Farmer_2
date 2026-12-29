@@ -19,6 +19,7 @@ export function PrivacyScreen({ navigation }) {
   const storedItems = [
     { key: 'prefs', icon: 'options-outline', text: t('privacy.storedItems.prefs') },
     { key: 'schemes', icon: 'bookmark-outline', text: t('privacy.storedItems.schemes') },
+    { key: 'cache', icon: 'cloud-offline-outline', text: t('privacy.storedItems.cache') },
     { key: 'progress', icon: 'checkbox-outline', text: t('privacy.storedItems.progress') },
     { key: 'history', icon: 'time-outline', text: t('privacy.storedItems.history') },
   ];
@@ -58,6 +59,9 @@ export function PrivacyScreen({ navigation }) {
             </View>
           ))}
         </View>
+        <AppText variant="caption" color={colors.soilBrown} style={styles.storageNote}>
+          {t('privacy.storageSecurityBody')}
+        </AppText>
       </Card>
 
       {/* Permissions */}
@@ -120,6 +124,9 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: spacing.sm + 4,
+  },
+  storageNote: {
+    marginTop: spacing.md,
   },
   itemRow: {
     flexDirection: 'row',

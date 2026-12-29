@@ -16,6 +16,7 @@ export function LanguageToggle({ style, compact = false }) {
             key={option.code}
             onPress={() => setLanguage(option.code)}
             accessibilityRole="button"
+            accessibilityLabel={option.nativeLabel}
             accessibilityState={{ selected: active }}
             style={[
               styles.option,

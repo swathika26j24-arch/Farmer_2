@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { REMINDER_PRESETS, REMINDER_TYPES } from '../services/remindersService';
 import { useReminders } from '../services/RemindersContext';
@@ -30,6 +30,14 @@ export function ReminderModal({
     setFeedback(null);
     if (onClose) {
       onClose();
+    }
+  };
+
+  const handleOpenSettings = async () => {
+    try {
+      await Linking.openSettings();
+    } catch {
+      Alert.alert(t('errors.settingsOpenTitle'), t('errors.settingsOpenMessage'));
     }
   };
 
@@ -112,7 +120,7 @@ export function ReminderModal({
                   variant="outline"
                   size="sm"
                   rightIcon="open-outline"
-                  onPress={() => Linking.openSettings()}
+                  onPress={handleOpenSettings}
                   style={styles.settingsBtn}
                 />
               </Card>

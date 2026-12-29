@@ -66,6 +66,9 @@ function ToggleRow({ label, description, value, onValueChange, disabled = false 
         value={Boolean(value)}
         onValueChange={onValueChange}
         disabled={disabled}
+        accessibilityLabel={label}
+        accessibilityHint={description}
+        accessibilityState={{ checked: Boolean(value), disabled }}
         trackColor={{ false: colors.border, true: colors.primary }}
         thumbColor={colors.white}
       />
@@ -138,19 +141,37 @@ export function SettingsScreen({ navigation }) {
         ? 'soft'
         : 'outline';
 
+  const handleOpenSettings = async () => {
+    try {
+      await Linking.openSettings();
+    } catch {
+      Alert.alert(t('errors.settingsOpenTitle'), t('errors.settingsOpenMessage'));
+    }
+  };
+
   const handleResetAllLocalData = () => {
     confirmDestructive(
       t('settings.resetAllConfirmTitle'),
       t('settings.resetAllConfirmBody'),
       async () => {
-        clearSaved();
-        clearHistory();
-        clearCompare();
-        resetAllProgress();
-        await cancelAllReminders();
-        await storageService.removeItem(ELIGIBILITY_STORAGE_KEY);
-        await resetSettings();
-        Alert.alert(t('settings.resetDoneTitle'), t('settings.resetDoneBody'));
+        try {
+          const results = await Promise.all([
+            clearSaved(),
+            clearHistory(),
+            clearCompare(),
+            resetAllProgress(),
+            cancelAllReminders(),
+            storageService.removeItem(ELIGIBILITY_STORAGE_KEY),
+            resetSettings(),
+          ]);
+          if (results.every(Boolean)) {
+            Alert.alert(t('settings.resetDoneTitle'), t('settings.resetDoneBody'));
+          } else {
+            Alert.alert(t('settings.resetFailedTitle'), t('settings.resetFailedBody'));
+          }
+        } catch {
+          Alert.alert(t('settings.resetFailedTitle'), t('settings.resetFailedBody'));
+        }
       },
       t('settings.resetAllLabel')
     );
@@ -223,7 +244,7 @@ export function SettingsScreen({ navigation }) {
               variant="outline"
               size="sm"
               rightIcon="open-outline"
-              onPress={() => Linking.openSettings()}
+              onPress={handleOpenSettings}
             />
           </View>
         ) : permissionStatus === 'undetermined' ? (

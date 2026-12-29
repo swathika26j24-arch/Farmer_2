@@ -130,8 +130,11 @@ export function RemindersProvider({ children }) {
 
   const cancelAllReminders = useCallback(async () => {
     setReminders([]);
-    persist([]);
-    await cancelAllLocalReminders();
+    const [saved, cancelled] = await Promise.all([
+      setItem(REMINDERS_STORAGE_KEY, []),
+      cancelAllLocalReminders(),
+    ]);
+    return saved && cancelled;
   }, []);
 
   const value = useMemo(
