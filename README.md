@@ -52,7 +52,7 @@ Kisora addresses these challenges through a structured, local-first Expo React N
 2. **Search, Filters & Discovery:** Filters entries by text query (English & Tamil), category, coverage/state type, benefit type, government level, and saved status.
 3. **Rule-Based Preliminary Eligibility Check:** Highlights matched reasons, potential gaps, and missing details—explicitly stating results are estimates and never guarantee approval.
 4. **Comparison & Tracking:** Supports comparing up to **4 schemes** side by side, checking off application steps and document statuses (`Prepared`, `Pending`, `N/A`), saving bookmarks, and reviewing dated activity history.
-5. **Bilingual & Offline-Ready:** Ships with **525 matching English and Tamil translation keys**, caches the bundled catalog locally for offline browsing, and links directly to external official portals for verification.
+5. **Bilingual & Offline-Ready:** Ships with **528 matching English and Tamil translation keys**, caches the bundled catalog locally for offline browsing, and links directly to external official portals for verification.
 
 ---
 
@@ -83,8 +83,8 @@ All entries below reflect the **actual codebase state** in `e:\Farmer_2\Kisora`:
 | Document Checklists | **Implemented (Local)** | Reusable `DocumentChecklist` with **Prepared**, **Pending**, and **Not Applicable (`N/A`)** statuses, completion percentage over applicable documents, and status count badges. Synced between `Guide` and `Details`. |
 | Bookmarks (`Saved`) | **Implemented (Local)** | Deduplicated `AsyncStorage` persistence (`kisora.savedSchemes`), restore on restart, pull-to-refresh, live search, clear-all confirmation, and separate empty states. |
 | Activity History | **Implemented (Local)** | Automatically records viewed schemes, eligibility checks, comparisons, and guide progress (`kisora.activityHistory`, capped at 60 items, 60s dedupe) with formatted dates, type filters, individual deletion, and clear-all confirmation. |
-| Optional Local Reminders | **Implemented (Local)** | Uses `expo-notifications` (`~58.1.12`) with on-demand permission requests, presets (`1h`, `1d`, `3d`, `7d`), **Document Preparation** / **Follow-up** types, individual/all cancellation, denied-permission handling, and `Open App Settings`. Persisted via `reminderRecordStore.js`. |
-| Bilingual Translations (EN / TA) | **Implemented** | `src/translations/en.js` and `src/translations/ta.js` with **525/525** matching keys, `{param}` interpolation, and local persistence (`kisora.language`). |
+| Optional Local Reminders | **Implemented (Local)** | Uses `expo-notifications` (`~58.1.12`) with on-demand permission requests, presets (`1h`, `1d`, `3d`, `7d`), **Document Preparation** / **Follow-up** types, Settings toggle enforcement (`ReminderModal.js`), individual/all cancellation, denied-permission handling, and `Open App Settings`. Persisted via `reminderRecordStore.js`. |
+| Bilingual Translations (EN / TA) | **Implemented** | `src/translations/en.js` and `src/translations/ta.js` with **528/528** matching keys, `{param}` interpolation, and local persistence (`kisora.language`). |
 | Profile & Settings | **Implemented (Local)** | Profile hero with live stats (`Saved`, `History`, `Compare`, `Reminders`). Settings includes language toggle, preferred state chips, notification preferences, accessibility toggles (`Larger Text`, `High Contrast`, `Reduce Motion`), and confirmed local data reset controls. |
 | Help, Searchable FAQs, About & Privacy | **Implemented** | 8 searchable English/Tamil FAQs, 6 verified official portal links (`src/data/helpContent.js`), `AboutScreen`, `PrivacyScreen`, and explicit non-government affiliation notices. |
 | Offline Caching & Data Labels | **Implemented (Local)** | Caches bundled schemes in `AsyncStorage` (`kisora.schemesCache`) with `cachedAt` timestamp, refresh action, and distinct `Sample Data`, `Cached Offline`, and `Verified` badges (`DataStatusBadge.js`). |
@@ -199,7 +199,7 @@ Verified directly from `package.json`, `app.json`, and `eas.json`:
 | Localization & Fonts | `expo-localization`, `expo-font`, `@expo/vector-icons` | `~58.0.5`, `~58.0.12`, `^15.0.2` |
 | System UI | `expo-splash-screen`, `expo-status-bar` | `~58.0.16`, `~58.0.6` |
 | Web Support Deps | `react-dom`, `react-native-web` | `19.3.0`, `^0.21.4` |
-| Testing | Node.js built-in test runner (`node --test`) | Built-in |
+| Testing | Node.js built-in test runner (`node --test`) & Playwright (`@playwright/test`) | Built-in / `^1.66.1` |
 | Build Config | EAS CLI (`eas.json`) | Cloud / internal APK & AAB |
 | Database / Backend | None (on-device `AsyncStorage` only) | — |
 
@@ -238,8 +238,12 @@ Kisora/
 │   ├── android-icon-monochrome.png
 │   ├── icons/
 │   └── images/
+├── playwright.config.mjs
 ├── tests/
-│   └── core-features.test.mjs
+│   ├── core-features.test.mjs
+│   ├── translations-and-data.test.mjs
+│   └── e2e/
+│       └── core-journeys.spec.mjs
 └── src/
     ├── components/
     │   ├── AppText.js
@@ -385,30 +389,33 @@ Verified test command (`package.json`):
 npm test
 ```
 
-**Actual verified run on the current workspace (`tests/core-features.test.mjs`, Node built-in test runner):**
+**Actual verified run on the current workspace (`npm test`, Node built-in test runner):**
 
 ```text
-ℹ tests 7
+ℹ tests 16
 ℹ suites 0
-ℹ pass 7
+ℹ pass 16
 ℹ fail 0
-ℹ duration_ms 1278.9429
+ℹ duration_ms 264.437
 ```
 
 Tests covered:
-- Bundled scheme catalog is identified as sample data.
-- Scheme discovery searches text and applies category and saved filters.
-- Eligibility results distinguish `needs_info`, `possible_match`, and `unlikely_match`.
-- All-schemes eligibility returns one result per bundled scheme.
-- Reminder records update only after persistence succeeds.
-- Queued reminder updates each use the latest persisted records.
-- Reminder updates wait for stored records to hydrate.
+- **Core features (`tests/core-features.test.mjs`, 12 tests):** sample-data labeling, scheme search/category/saved filters, eligibility outcomes (`needs_info`, `possible_match`, `unlikely_match`, partial docs, unmet vs. unanswered), all-schemes eligibility, reminder record persistence/queueing/hydration/stale-pruning, notification response scheme validation, and HTTPS government link allowlisting.
+- **Translations & dataset integrity (`tests/translations-and-data.test.mjs`, 4 tests):** **528/528** EN/TA key parity with zero empty values, FAQ & official resource translation/HTTPS checks, required scheme fields & document counts, and multi-filter combinations.
+
+**Web E2E Test Setup (`playwright.config.mjs`):**
+
+```sh
+npm run test:e2e
+```
+
+Playwright specs in `tests/e2e/core-journeys.spec.mjs` cover browsing/opening a scheme from the catalog and onboarding slide tabs / narrow-viewport overflow. *(Not executed during the Node unit test run above.)*
 
 **Additional checks verified:**
-- Translation key parity check: **525 EN keys / 525 TA keys**, `0` missing in either dictionary.
+- Translation key parity check: **528 EN keys / 528 TA keys**, `0` missing in either dictionary.
 - Dataset structure check: **6 sample schemes**, **6 categories**, **3 state/coverage options**, **5 benefit types**, **3 government levels**, **8 FAQs**, **6 official portal links**, `verificationDate: null`.
 
-**Limitations:** There is no automated UI, E2E, or physical-device integration test suite. Live notifications, external browser redirects, screen-reader traversal, and native APK installs require manual verification on real devices or emulators.
+**Limitations:** Live notifications, external browser redirects, screen-reader traversal on mobile OSes, and native APK installs still require manual verification on real Android/iOS devices or emulators.
 
 ---
 
