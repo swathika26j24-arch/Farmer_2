@@ -8,4 +8,5 @@ export { LanguageToggle } from './LanguageToggle';
 export { NavRow } from './NavRow';
 export { PrimaryButton } from './PrimaryButton';
 export { ScreenContainer } from './ScreenContainer';
+export { SearchBar } from './SearchBar';
 export { SectionHeader } from './SectionHeader';
