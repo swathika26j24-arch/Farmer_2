@@ -50,6 +50,26 @@ export const SCHEME_CATEGORIES = [
   },
 ];
 
+export const STATE_OPTIONS = [
+  { id: 'all_india', labelKey: 'filters.states.allIndia' },
+  { id: 'state_implemented', labelKey: 'filters.states.stateImplemented' },
+  { id: 'bank_network', labelKey: 'filters.states.bankNetwork' },
+];
+
+export const BENEFIT_TYPE_OPTIONS = [
+  { id: 'income_support', labelKey: 'filters.benefitTypes.incomeSupport' },
+  { id: 'insurance', labelKey: 'filters.benefitTypes.insurance' },
+  { id: 'subsidy', labelKey: 'filters.benefitTypes.subsidy' },
+  { id: 'credit', labelKey: 'filters.benefitTypes.credit' },
+  { id: 'certification', labelKey: 'filters.benefitTypes.certification' },
+];
+
+export const GOVERNMENT_LEVEL_OPTIONS = [
+  { id: 'central', labelKey: 'filters.govLevels.central' },
+  { id: 'central_state', labelKey: 'filters.govLevels.centralState' },
+  { id: 'bank_partnered', labelKey: 'filters.govLevels.bankPartnered' },
+];
+
 // SAMPLE DATA ONLY: Do not treat benefit, eligibility, document, or step entries
 // as officially verified scheme terms. Always verify on the listed official portal.
 export const SCHEMES = [
@@ -108,6 +128,9 @@ export const SCHEMES = [
     ],
     state: 'All India (Central Scheme — Sample)',
     stateTa: 'அனைத்து இந்தியா (மத்திய திட்டம் — மாதிரி)',
+    stateCode: 'all_india',
+    benefitType: 'income_support',
+    governmentLevel: 'central',
     officialUrl: 'https://pmkisan.gov.in',
     verificationDate: null,
     verificationStatus: 'Unverified — sample data',
@@ -170,6 +193,9 @@ export const SCHEMES = [
     ],
     state: 'All India / State-Notified (Sample)',
     stateTa: 'அனைத்து இந்தியா / மாநில அறிவிப்பு (மாதிரி)',
+    stateCode: 'state_implemented',
+    benefitType: 'insurance',
+    governmentLevel: 'central_state',
     officialUrl: 'https://pmfby.gov.in',
     verificationDate: null,
     verificationStatus: 'Unverified — sample data',
@@ -232,6 +258,9 @@ export const SCHEMES = [
     ],
     state: 'All India / State Implemented (Sample)',
     stateTa: 'அனைத்து இந்தியா / மாநில செயலாக்கம் (மாதிரி)',
+    stateCode: 'state_implemented',
+    benefitType: 'subsidy',
+    governmentLevel: 'central_state',
     officialUrl: 'https://pmksy.gov.in',
     verificationDate: null,
     verificationStatus: 'Unverified — sample data',
@@ -294,6 +323,9 @@ export const SCHEMES = [
     ],
     state: 'All India / State Implemented (Sample)',
     stateTa: 'அனைத்து இந்தியா / மாநில செயலாக்கம் (மாதிரி)',
+    stateCode: 'state_implemented',
+    benefitType: 'subsidy',
+    governmentLevel: 'central_state',
     officialUrl: 'https://agrimachinery.nic.in',
     verificationDate: null,
     verificationStatus: 'Unverified — sample data',
@@ -354,6 +386,9 @@ export const SCHEMES = [
     ],
     state: 'All India (Bank-Issued — Sample)',
     stateTa: 'அனைத்து இந்தியா (வங்கி மூலம் — மாதிரி)',
+    stateCode: 'bank_network',
+    benefitType: 'credit',
+    governmentLevel: 'bank_partnered',
     officialUrl: 'https://www.myscheme.gov.in/schemes/kisan-credit-card',
     verificationDate: null,
     verificationStatus: 'Unverified — sample data',
@@ -416,6 +451,9 @@ export const SCHEMES = [
     ],
     state: 'All India / State Implemented (Sample)',
     stateTa: 'அனைத்து இந்தியா / மாநில செயலாக்கம் (மாதிரி)',
+    stateCode: 'state_implemented',
+    benefitType: 'certification',
+    governmentLevel: 'central_state',
     officialUrl: 'https://pgsindia-ncof.gov.in',
     verificationDate: null,
     verificationStatus: 'Unverified — sample data',
@@ -516,11 +554,31 @@ export function getCategoryCount(categoryId) {
   return SCHEMES.filter((item) => item.category === categoryId).length;
 }
 
-export function filterSchemes(query = '', categoryId = null) {
+export function filterSchemes(query = '', categoryId = null, extra = {}) {
+  const {
+    stateCode = null,
+    benefitType = null,
+    governmentLevel = null,
+    savedOnly = false,
+    savedIds = [],
+  } = extra || {};
+
   const normalized = query.trim().toLowerCase();
 
   return SCHEMES.filter((scheme) => {
     if (categoryId && scheme.category !== categoryId) {
+      return false;
+    }
+    if (stateCode && scheme.stateCode !== stateCode) {
+      return false;
+    }
+    if (benefitType && scheme.benefitType !== benefitType) {
+      return false;
+    }
+    if (governmentLevel && scheme.governmentLevel !== governmentLevel) {
+      return false;
+    }
+    if (savedOnly && !savedIds.includes(scheme.id)) {
       return false;
     }
     if (!normalized) {
@@ -536,6 +594,9 @@ export function filterSchemes(query = '', categoryId = null) {
       scheme.category,
       scheme.state,
       scheme.stateTa,
+      scheme.stateCode,
+      scheme.benefitType,
+      scheme.governmentLevel,
     ]
       .join(' ')
       .toLowerCase();

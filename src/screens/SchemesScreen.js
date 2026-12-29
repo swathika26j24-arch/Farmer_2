@@ -6,14 +6,19 @@ import {
   AppText,
   Card,
   EmptyState,
+  FilterChip,
+  FilterSheetModal,
   NavRow,
   SchemeCard,
   SearchBar,
   SectionHeader,
 } from '../components';
 import {
+  BENEFIT_TYPE_OPTIONS,
+  GOVERNMENT_LEVEL_OPTIONS,
   SCHEMES_DATASET_META,
   SCHEME_CATEGORIES,
+  STATE_OPTIONS,
   filterSchemes,
   getSchemeList,
   getSchemeText,
@@ -21,15 +26,19 @@ import {
 import { ROUTES } from '../navigation/routes';
 import { useSavedSchemes } from '../services';
 import { useTranslation } from '../translations';
-import { colors, radius, spacing } from '../theme';
-
-const BOOKMARKED_FILTER_ID = '__saved__';
+import { colors, radius, shadows, spacing } from '../theme';
 
 export function SchemesScreen({ navigation, route }) {
   const { t, language } = useTranslation();
   const { isSaved, toggleSaved, savedIds } = useSavedSchemes();
+
   const [query, setQuery] = useState(route?.params?.initialQuery || '');
   const [selectedCategory, setSelectedCategory] = useState(route?.params?.categoryId || null);
+  const [selectedState, setSelectedState] = useState(null);
+  const [selectedBenefitType, setSelectedBenefitType] = useState(null);
+  const [selectedGovLevel, setSelectedGovLevel] = useState(null);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [filterModalVisible, setFilterModalVisible] = useState(false);
 
   useEffect(() => {
     if (route?.params?.categoryId !== undefined) {
@@ -40,6 +49,31 @@ export function SchemesScreen({ navigation, route }) {
     }
   }, [route?.params?.categoryId, route?.params?.initialQuery]);
 
+  const categoryOptions = useMemo(
+    () =>
+      SCHEME_CATEGORIES.map((cat) => ({
+        id: cat.id,
+        label: t(cat.labelKey),
+        icon: cat.icon,
+      })),
+    [t]
+  );
+
+  const stateOptions = useMemo(
+    () => STATE_OPTIONS.map((opt) => ({ id: opt.id, label: t(opt.labelKey) })),
+    [t]
+  );
+
+  const benefitTypeOptions = useMemo(
+    () => BENEFIT_TYPE_OPTIONS.map((opt) => ({ id: opt.id, label: t(opt.labelKey) })),
+    [t]
+  );
+
+  const govLevelOptions = useMemo(
+    () => GOVERNMENT_LEVEL_OPTIONS.map((opt) => ({ id: opt.id, label: t(opt.labelKey) })),
+    [t]
+  );
+
   const categoryMap = useMemo(() => {
     const map = {};
     SCHEME_CATEGORIES.forEach((cat) => {
@@ -48,18 +82,97 @@ export function SchemesScreen({ navigation, route }) {
     return map;
   }, []);
 
-  const schemes = useMemo(() => {
-    if (selectedCategory === BOOKMARKED_FILTER_ID) {
-      return filterSchemes(query, null).filter((item) => savedIds.includes(item.id));
+  const schemes = useMemo(
+    () =>
+      filterSchemes(query, selectedCategory, {
+        stateCode: selectedState,
+        benefitType: selectedBenefitType,
+        governmentLevel: selectedGovLevel,
+        savedOnly,
+        savedIds,
+      }),
+    [query, selectedCategory, selectedState, selectedBenefitType, selectedGovLevel, savedOnly, savedIds]
+  );
+
+  const activeFilterCount =
+    (selectedCategory ? 1 : 0) +
+    (selectedState ? 1 : 0) +
+    (selectedBenefitType ? 1 : 0) +
+    (selectedGovLevel ? 1 : 0) +
+    (savedOnly ? 1 : 0);
+
+  const hasAnyFilter = Boolean(query.trim() || activeFilterCount > 0);
+
+  const activeChips = useMemo(() => {
+    const chips = [];
+    if (selectedCategory) {
+      const match = categoryOptions.find((o) => o.id === selectedCategory);
+      if (match) {
+        chips.push({
+          key: `cat-${match.id}`,
+          label: match.label,
+          onRemove: () => setSelectedCategory(null),
+        });
+      }
     }
-    return filterSchemes(query, selectedCategory);
-  }, [query, selectedCategory, savedIds]);
+    if (selectedState) {
+      const match = stateOptions.find((o) => o.id === selectedState);
+      if (match) {
+        chips.push({
+          key: `state-${match.id}`,
+          label: match.label,
+          onRemove: () => setSelectedState(null),
+        });
+      }
+    }
+    if (selectedBenefitType) {
+      const match = benefitTypeOptions.find((o) => o.id === selectedBenefitType);
+      if (match) {
+        chips.push({
+          key: `benefit-${match.id}`,
+          label: match.label,
+          onRemove: () => setSelectedBenefitType(null),
+        });
+      }
+    }
+    if (selectedGovLevel) {
+      const match = govLevelOptions.find((o) => o.id === selectedGovLevel);
+      if (match) {
+        chips.push({
+          key: `gov-${match.id}`,
+          label: match.label,
+          onRemove: () => setSelectedGovLevel(null),
+        });
+      }
+    }
+    if (savedOnly) {
+      chips.push({
+        key: 'saved-only',
+        label: t('schemes.bookmarkedFilter'),
+        onRemove: () => setSavedOnly(false),
+      });
+    }
+    return chips;
+  }, [
+    benefitTypeOptions,
+    categoryOptions,
+    govLevelOptions,
+    savedOnly,
+    selectedBenefitType,
+    selectedCategory,
+    selectedGovLevel,
+    selectedState,
+    stateOptions,
+    t,
+  ]);
 
-  const hasFilters = Boolean(query.trim() || selectedCategory !== null);
-
-  const handleClearFilters = useCallback(() => {
+  const handleClearAll = useCallback(() => {
     setQuery('');
     setSelectedCategory(null);
+    setSelectedState(null);
+    setSelectedBenefitType(null);
+    setSelectedGovLevel(null);
+    setSavedOnly(false);
   }, []);
 
   const openDetails = useCallback(
@@ -77,6 +190,11 @@ export function SchemesScreen({ navigation, route }) {
     schemes.length === 1
       ? t('schemes.resultsCountOne')
       : t('schemes.resultsCountMany').replace('{count}', String(schemes.length));
+
+  const applyButtonLabel =
+    schemes.length === 1
+      ? t('filters.showResultsOne')
+      : t('filters.showResultsMany').replace('{count}', String(schemes.length));
 
   const renderSchemeItem = useCallback(
     ({ item }) => {
@@ -123,21 +241,34 @@ export function SchemesScreen({ navigation, route }) {
           </AppText>
         </Card>
 
+        {activeChips.length > 0 ? (
+          <View style={styles.activeChipsWrap}>
+            {activeChips.map((chip) => (
+              <FilterChip
+                key={chip.key}
+                label={chip.label}
+                removable
+                onPress={chip.onRemove}
+              />
+            ))}
+          </View>
+        ) : null}
+
         <View style={styles.resultsRow}>
           <AppText variant="caption" color={colors.textSecondary} style={styles.resultsText}>
             {resultsLabel}
           </AppText>
-          {hasFilters ? (
-            <Pressable onPress={handleClearFilters} hitSlop={8}>
+          {hasAnyFilter ? (
+            <Pressable onPress={handleClearAll} hitSlop={8}>
               <AppText variant="caption" color={colors.primary} style={styles.clearLink}>
-                {t('schemes.clearFilters')}
+                {t('filters.clearAll')}
               </AppText>
             </Pressable>
           ) : null}
         </View>
       </View>
     ),
-    [handleClearFilters, hasFilters, language, resultsLabel, t]
+    [activeChips, handleClearAll, hasAnyFilter, language, resultsLabel, t]
   );
 
   const listFooter = useMemo(
@@ -159,80 +290,68 @@ export function SchemesScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
-      {/* Fixed search & category controls keep TextInput focus smooth */}
       <View style={styles.controls}>
         <AppText variant="h1" style={styles.title}>
           {t('schemes.title')}
         </AppText>
-        <SearchBar
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('home.searchPlaceholder')}
-          style={styles.searchBar}
-        />
+
+        <View style={styles.searchRow}>
+          <SearchBar
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('home.searchPlaceholder')}
+            style={styles.searchBar}
+          />
+          <Pressable
+            onPress={() => setFilterModalVisible(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.filterBtn,
+              activeFilterCount > 0 && styles.filterBtnActive,
+              pressed && styles.filterBtnPressed,
+            ]}
+          >
+            <Ionicons
+              name="options-outline"
+              size={20}
+              color={activeFilterCount > 0 ? colors.white : colors.primary}
+            />
+            {activeFilterCount > 0 ? (
+              <View style={styles.filterCountBadge}>
+                <AppText variant="caption" color={colors.soilBrown} style={styles.filterCountText}>
+                  {activeFilterCount}
+                </AppText>
+              </View>
+            ) : null}
+          </Pressable>
+        </View>
 
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.chipsRow}
         >
-          <Pressable
-            onPress={() => setSelectedCategory(null)}
-            style={[styles.chip, selectedCategory === null && styles.chipActive]}
-          >
-            <AppText
-              variant="caption"
-              color={selectedCategory === null ? colors.white : colors.soilBrown}
-              style={styles.chipText}
-            >
-              {t('schemes.allCategories')}
-            </AppText>
-          </Pressable>
-
-          <Pressable
-            onPress={() =>
-              setSelectedCategory(
-                selectedCategory === BOOKMARKED_FILTER_ID ? null : BOOKMARKED_FILTER_ID
-              )
-            }
-            style={[
-              styles.chip,
-              styles.chipWithIcon,
-              selectedCategory === BOOKMARKED_FILTER_ID && styles.chipActive,
-            ]}
-          >
-            <Ionicons
-              name={selectedCategory === BOOKMARKED_FILTER_ID ? 'bookmark' : 'bookmark-outline'}
-              size={13}
-              color={selectedCategory === BOOKMARKED_FILTER_ID ? colors.white : colors.primary}
+          <FilterChip
+            label={t('schemes.allCategories')}
+            active={!hasAnyFilter}
+            onPress={handleClearAll}
+          />
+          <FilterChip
+            label={`${t('schemes.bookmarkedFilter')} (${savedIds.length})`}
+            icon={savedOnly ? 'bookmark' : 'bookmark-outline'}
+            active={savedOnly}
+            onPress={() => setSavedOnly((prev) => !prev)}
+          />
+          {categoryOptions.map((cat) => (
+            <FilterChip
+              key={cat.id}
+              label={cat.label}
+              active={selectedCategory === cat.id}
+              onPress={() =>
+                setSelectedCategory(selectedCategory === cat.id ? null : cat.id)
+              }
             />
-            <AppText
-              variant="caption"
-              color={selectedCategory === BOOKMARKED_FILTER_ID ? colors.white : colors.soilBrown}
-              style={styles.chipText}
-            >
-              {t('schemes.bookmarkedFilter')} ({savedIds.length})
-            </AppText>
-          </Pressable>
-
-          {SCHEME_CATEGORIES.map((category) => {
-            const active = selectedCategory === category.id;
-            return (
-              <Pressable
-                key={category.id}
-                onPress={() => setSelectedCategory(active ? null : category.id)}
-                style={[styles.chip, active && styles.chipActive]}
-              >
-                <AppText
-                  variant="caption"
-                  color={active ? colors.white : colors.soilBrown}
-                  style={styles.chipText}
-                >
-                  {t(category.labelKey)}
-                </AppText>
-              </Pressable>
-            );
-          })}
+          ))}
         </ScrollView>
       </View>
 
@@ -244,25 +363,51 @@ export function SchemesScreen({ navigation, route }) {
         ListFooterComponent={listFooter}
         ListEmptyComponent={
           <EmptyState
-            icon={selectedCategory === BOOKMARKED_FILTER_ID ? 'bookmark-outline' : 'search-outline'}
+            icon={savedOnly && schemes.length === 0 ? 'bookmark-outline' : 'search-outline'}
             title={
-              selectedCategory === BOOKMARKED_FILTER_ID
+              savedOnly && !query.trim() && !selectedCategory && !selectedState && !selectedBenefitType && !selectedGovLevel
                 ? t('saved.emptyTitle')
                 : t('schemes.noMatchesTitle')
             }
             description={
-              selectedCategory === BOOKMARKED_FILTER_ID
+              savedOnly && !query.trim() && !selectedCategory && !selectedState && !selectedBenefitType && !selectedGovLevel
                 ? t('saved.emptyDescription')
                 : t('schemes.noMatches')
             }
-            actionLabel={hasFilters ? t('schemes.clearFilters') : null}
-            onActionPress={hasFilters ? handleClearFilters : undefined}
+            actionLabel={hasAnyFilter ? t('filters.clearAll') : null}
+            onActionPress={hasAnyFilter ? handleClearAll : undefined}
             style={styles.emptyState}
           />
         }
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+      />
+
+      <FilterSheetModal
+        visible={filterModalVisible}
+        onClose={() => setFilterModalVisible(false)}
+        title={t('filters.sheetTitle')}
+        allLabel={t('filters.all')}
+        clearAllLabel={t('filters.clearAll')}
+        applyLabel={applyButtonLabel}
+        categoryTitle={t('filters.categoryTitle')}
+        stateTitle={t('filters.stateTitle')}
+        benefitTypeTitle={t('filters.benefitTypeTitle')}
+        governmentLevelTitle={t('filters.govLevelTitle')}
+        categoryOptions={categoryOptions}
+        stateOptions={stateOptions}
+        benefitTypeOptions={benefitTypeOptions}
+        governmentLevelOptions={govLevelOptions}
+        selectedCategory={selectedCategory}
+        selectedState={selectedState}
+        selectedBenefitType={selectedBenefitType}
+        selectedGovernmentLevel={selectedGovLevel}
+        onSelectCategory={setSelectedCategory}
+        onSelectState={setSelectedState}
+        onSelectBenefitType={setSelectedBenefitType}
+        onSelectGovernmentLevel={setSelectedGovLevel}
+        onClearAll={handleClearAll}
       />
     </SafeAreaView>
   );
@@ -281,32 +426,53 @@ const styles = StyleSheet.create({
   title: {
     marginBottom: spacing.sm,
   },
-  searchBar: {
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     marginBottom: spacing.sm + 4,
+  },
+  searchBar: {
+    flex: 1,
+  },
+  filterBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.sm,
+  },
+  filterBtnActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  filterBtnPressed: {
+    opacity: 0.85,
+  },
+  filterCountBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.goldenWheat,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  filterCountText: {
+    fontSize: 10,
+    lineHeight: 12,
+    fontWeight: '700',
   },
   chipsRow: {
     gap: spacing.sm,
     paddingBottom: spacing.sm + 4,
-  },
-  chip: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.pill,
-    paddingVertical: spacing.xs + 2,
-    paddingHorizontal: spacing.md,
-  },
-  chipWithIcon: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  chipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  chipText: {
-    fontWeight: '600',
   },
   listContent: {
     paddingHorizontal: spacing.md,
@@ -317,13 +483,19 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm + 2,
   },
   noticeCard: {
-    marginBottom: spacing.sm + 4,
+    marginBottom: spacing.sm + 2,
     gap: spacing.xs,
   },
   noticeHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
+  },
+  activeChipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs + 2,
+    marginBottom: spacing.sm + 2,
   },
   resultsRow: {
     flexDirection: 'row',

@@ -4,6 +4,8 @@ export { Button } from './Button';
 export { Card } from './Card';
 export { Divider } from './Divider';
 export { EmptyState } from './EmptyState';
+export { FilterChip } from './FilterChip';
+export { FilterSheetModal } from './FilterSheetModal';
 export { IconBadge } from './IconBadge';
 export { LanguageToggle } from './LanguageToggle';
 export { NavRow } from './NavRow';
