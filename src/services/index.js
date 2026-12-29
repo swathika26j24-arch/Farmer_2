@@ -9,6 +9,7 @@ export * as historyService from './historyService';
 export * as translationsService from './translationsService';
 export * as remindersService from './remindersService';
 export * as preferencesService from './preferencesService';
+export * as offlineCacheService from './offlineCacheService';
 
 // Preferences & Settings Context
 export {
@@ -57,3 +58,11 @@ export {
   RemindersProvider,
   useReminders,
 } from './RemindersContext';
+
+// Offline Schemes Cache Context
+export {
+  DATA_ORIGIN,
+  SCHEMES_CACHE_KEY,
+  getSchemeDataOrigin,
+} from './offlineCacheService';
+export { OfflineDataProvider, useOfflineData } from './OfflineDataContext';

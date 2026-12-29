@@ -7,6 +7,7 @@ import {
   CompareSchemesProvider,
   GuideProgressProvider,
   HistoryProvider,
+  OfflineDataProvider,
   PreferencesProvider,
   RemindersProvider,
   SavedSchemesProvider,
@@ -88,17 +89,19 @@ export default function App() {
     <SafeAreaProvider>
       <LanguageProvider>
         <PreferencesProvider onReplayOnboarding={handleReplayOnboarding}>
-          <SavedSchemesProvider>
-            <CompareSchemesProvider>
-              <GuideProgressProvider>
-                <HistoryProvider>
-                  <RemindersProvider>
-                    <AppRoot stage={stage} setStage={setStage} />
-                  </RemindersProvider>
-                </HistoryProvider>
-              </GuideProgressProvider>
-            </CompareSchemesProvider>
-          </SavedSchemesProvider>
+          <OfflineDataProvider>
+            <SavedSchemesProvider>
+              <CompareSchemesProvider>
+                <GuideProgressProvider>
+                  <HistoryProvider>
+                    <RemindersProvider>
+                      <AppRoot stage={stage} setStage={setStage} />
+                    </RemindersProvider>
+                  </HistoryProvider>
+                </GuideProgressProvider>
+              </CompareSchemesProvider>
+            </SavedSchemesProvider>
+          </OfflineDataProvider>
         </PreferencesProvider>
       </LanguageProvider>
     </SafeAreaProvider>

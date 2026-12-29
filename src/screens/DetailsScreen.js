@@ -6,6 +6,7 @@ import {
   Badge,
   Button,
   Card,
+  DataStatusBadge,
   Divider,
   DocumentChecklist,
   ReminderModal,
@@ -20,10 +21,13 @@ import {
 } from '../data';
 import { ROUTES } from '../navigation/routes';
 import {
+  DATA_ORIGIN,
   REMINDER_TYPES,
+  getSchemeDataOrigin,
   useCompareSchemes,
   useGuideProgress,
   useHistory,
+  useOfflineData,
   useSavedSchemes,
 } from '../services';
 import { useTranslation } from '../translations';
@@ -50,7 +54,28 @@ export function DetailsScreen({ navigation, route }) {
   const { isInCompare } = useCompareSchemes();
   const { getSchemeProgress, setDocumentStatus } = useGuideProgress();
   const { recordViewScheme } = useHistory();
+  const { cachedAt, isCached } = useOfflineData();
   const [reminderModalVisible, setReminderModalVisible] = useState(false);
+
+  const schemeOrigin = getSchemeDataOrigin(scheme, isCached);
+  const formattedCachedAt = cachedAt
+    ? (() => {
+        try {
+          const d = new Date(cachedAt);
+          return Number.isNaN(d.getTime())
+            ? t('offline.notCachedYet')
+            : d.toLocaleString(language === 'ta' ? 'ta-IN' : 'en-IN', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+              });
+        } catch {
+          return t('offline.notCachedYet');
+        }
+      })()
+    : t('offline.notCachedYet');
   const scheme =
     route?.params?.scheme ||
     getSchemeById(route?.params?.schemeId) ||
@@ -191,8 +216,13 @@ export function DetailsScreen({ navigation, route }) {
         </View>
       </Card>
 
-      {/* Verification Status & Official Portal */}
+      {/* Verification Status, Data Origin & Official Portal */}
       <Card variant="elevated" padding="md" style={styles.card}>
+        <View style={styles.originRow}>
+          <DataStatusBadge origin={schemeOrigin} />
+          {isCached ? <DataStatusBadge origin={DATA_ORIGIN.CACHED} /> : null}
+        </View>
+        <Divider verticalSpacing="sm" />
         <View style={styles.metaRow}>
           <AppText variant="bodySmall">{t('details.stateLabel')}</AppText>
           <AppText variant="caption" color={colors.soilBrown} style={styles.metaValue}>
@@ -212,6 +242,28 @@ export function DetailsScreen({ navigation, route }) {
           <AppText variant="bodySmall">{t('details.verificationDateLabel')}</AppText>
           <AppText variant="caption" color={colors.textSecondary} style={styles.metaValue}>
             {scheme.verificationDate || t('details.notVerifiedDate')}
+          </AppText>
+        </View>
+        <Divider verticalSpacing="sm" />
+        <View style={styles.metaRow}>
+          <AppText variant="bodySmall">{t('offline.cachedDateLabel')}</AppText>
+          <AppText variant="caption" color={colors.textSecondary} style={styles.metaValue}>
+            {formattedCachedAt}
+          </AppText>
+        </View>
+        <Divider verticalSpacing="sm" />
+        <View style={styles.legendBox}>
+          <AppText variant="label" color={colors.soilBrown}>
+            {t('offline.legendTitle')}
+          </AppText>
+          <AppText variant="caption" color={colors.textSecondary}>
+            • {t('offline.legendSample')}
+          </AppText>
+          <AppText variant="caption" color={colors.textSecondary}>
+            • {t('offline.legendCached')}
+          </AppText>
+          <AppText variant="caption" color={colors.textSecondary}>
+            • {t('offline.legendVerified')}
           </AppText>
         </View>
         {scheme.officialUrl ? (
@@ -373,6 +425,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  originRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs + 2,
+  },
+  legendBox: {
+    gap: 3,
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    padding: spacing.sm,
   },
   metaValue: {
     flex: 1,

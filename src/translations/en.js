@@ -597,6 +597,21 @@ const en = {
       inOneWeek: 'In 1 week',
     },
   },
+  offline: {
+    badgeSample: 'Sample Data',
+    badgeCached: 'Cached Offline',
+    badgeVerified: 'Verified',
+    bannerTitle: 'Offline Access Ready',
+    lastCachedLabel: 'Last cached on device',
+    refreshCache: 'Refresh Copy',
+    savedOfflineNote: 'Your bookmarks, checklists, history, and preferences work offline on this device.',
+    legendTitle: 'Data Label Guide',
+    legendSample: 'Sample Data: Unverified preview entry—never official facts.',
+    legendCached: 'Cached Offline: Local copy stored on your device for offline access.',
+    legendVerified: 'Verified: Reserved for records with an explicit official verification date.',
+    cachedDateLabel: 'Offline Copy Date',
+    notCachedYet: 'Using bundled data',
+  },
 };
 
 export default en;

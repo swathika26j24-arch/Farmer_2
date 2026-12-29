@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   AppText,
   Card,
+  DataStatusBadge,
   EmptyState,
   FilterChip,
   FilterSheetModal,
@@ -24,13 +25,19 @@ import {
   getSchemeText,
 } from '../data';
 import { ROUTES } from '../navigation/routes';
-import { useSavedSchemes } from '../services';
+import {
+  DATA_ORIGIN,
+  getSchemeDataOrigin,
+  useOfflineData,
+  useSavedSchemes,
+} from '../services';
 import { useTranslation } from '../translations';
 import { colors, radius, shadows, spacing } from '../theme';
 
 export function SchemesScreen({ navigation, route }) {
   const { t, language } = useTranslation();
   const { isSaved, toggleSaved, savedIds } = useSavedSchemes();
+  const { schemes: offlineSchemes, cachedAt, isCached, refreshLocalCache } = useOfflineData();
 
   const [query, setQuery] = useState(route?.params?.initialQuery || '');
   const [selectedCategory, setSelectedCategory] = useState(route?.params?.categoryId || null);
@@ -82,17 +89,29 @@ export function SchemesScreen({ navigation, route }) {
     return map;
   }, []);
 
-  const schemes = useMemo(
-    () =>
-      filterSchemes(query, selectedCategory, {
-        stateCode: selectedState,
-        benefitType: selectedBenefitType,
-        governmentLevel: selectedGovLevel,
-        savedOnly,
-        savedIds,
-      }),
-    [query, selectedCategory, selectedState, selectedBenefitType, selectedGovLevel, savedOnly, savedIds]
-  );
+  const schemes = useMemo(() => {
+    const base = filterSchemes(query, selectedCategory, {
+      stateCode: selectedState,
+      benefitType: selectedBenefitType,
+      governmentLevel: selectedGovLevel,
+      savedOnly,
+      savedIds,
+    });
+    if (offlineSchemes && offlineSchemes.length > 0) {
+      const allowedIds = new Set(base.map((s) => s.id));
+      return offlineSchemes.filter((s) => allowedIds.has(s.id));
+    }
+    return base;
+  }, [
+    query,
+    selectedCategory,
+    selectedState,
+    selectedBenefitType,
+    selectedGovLevel,
+    savedOnly,
+    savedIds,
+    offlineSchemes,
+  ]);
 
   const activeFilterCount =
     (selectedCategory ? 1 : 0) +
@@ -200,17 +219,27 @@ export function SchemesScreen({ navigation, route }) {
     ({ item }) => {
       const cat = categoryMap[item.category];
       const benefits = getSchemeList(item, 'benefits', language);
+      const origin = getSchemeDataOrigin(item, isCached);
+      const verificationDateLabel = item.verificationDate
+        ? item.verificationDate
+        : t('details.notVerifiedDate');
 
       return (
         <SchemeCard
           categoryLabel={cat ? t(cat.labelKey) : item.category}
           categoryIcon={cat?.icon}
-          sampleLabel={item.isSampleData ? getSchemeText(item, 'dataLabel', language) : null}
+          sampleLabel={
+            origin === DATA_ORIGIN.VERIFIED
+              ? t('offline.badgeVerified')
+              : item.isSampleData
+                ? getSchemeText(item, 'dataLabel', language)
+                : t('offline.badgeCached')
+          }
           title={getSchemeText(item, 'title', language)}
           summary={getSchemeText(item, 'summary', language)}
           benefitText={getSchemeText(item, 'benefit', language)}
           benefitHighlight={benefits[0]}
-          stateLabel={getSchemeText(item, 'state', language)}
+          stateLabel={`${getSchemeText(item, 'state', language)} · ${verificationDateLabel}`}
           documentsCount={item.documentsCount}
           documentsLabel={t('schemes.docsShort')}
           isBookmarked={isSaved(item.id)}
@@ -225,21 +254,44 @@ export function SchemesScreen({ navigation, route }) {
         />
       );
     },
-    [categoryMap, isSaved, language, navigation, openDetails, t, toggleSaved]
+    [categoryMap, isCached, isSaved, language, navigation, openDetails, t, toggleSaved]
   );
+
+  const formattedCacheDate = useMemo(() => {
+    if (!cachedAt) return t('offline.notCachedYet');
+    try {
+      const d = new Date(cachedAt);
+      if (Number.isNaN(d.getTime())) return t('offline.notCachedYet');
+      return d.toLocaleString(language === 'ta' ? 'ta-IN' : 'en-IN', {
+        day: 'numeric',
+        month: 'short',
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+    } catch {
+      return t('offline.notCachedYet');
+    }
+  }, [cachedAt, language, t]);
 
   const listHeader = useMemo(
     () => (
       <View style={styles.listHeader}>
         <Card variant="cream" padding="sm" style={styles.noticeCard}>
-          <View style={styles.noticeHeader}>
-            <Ionicons name="information-circle-outline" size={18} color={colors.primary} />
-            <AppText variant="label" color={colors.primary}>
-              {t('schemes.sampleBannerTitle')}
-            </AppText>
+          <View style={styles.statusBadgesRow}>
+            <DataStatusBadge origin={DATA_ORIGIN.SAMPLE} />
+            {isCached ? <DataStatusBadge origin={DATA_ORIGIN.CACHED} /> : null}
+            <Pressable onPress={refreshLocalCache} hitSlop={8} style={styles.refreshBtn}>
+              <Ionicons name="refresh-outline" size={14} color={colors.primary} />
+              <AppText variant="caption" color={colors.primary} style={styles.clearLink}>
+                {t('offline.refreshCache')}
+              </AppText>
+            </Pressable>
           </View>
           <AppText variant="caption" color={colors.soilBrown}>
             {language === 'ta' ? SCHEMES_DATASET_META.disclaimerTa : SCHEMES_DATASET_META.disclaimer}
+          </AppText>
+          <AppText variant="caption" color={colors.textSecondary}>
+            {t('offline.lastCachedLabel')}: {formattedCacheDate}
           </AppText>
         </Card>
 
@@ -270,7 +322,17 @@ export function SchemesScreen({ navigation, route }) {
         </View>
       </View>
     ),
-    [activeChips, handleClearAll, hasAnyFilter, language, resultsLabel, t]
+    [
+      activeChips,
+      formattedCacheDate,
+      handleClearAll,
+      hasAnyFilter,
+      isCached,
+      language,
+      refreshLocalCache,
+      resultsLabel,
+      t,
+    ]
   );
 
   const listFooter = useMemo(
@@ -488,10 +550,17 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm + 2,
     gap: spacing.xs,
   },
-  noticeHeader: {
+  statusBadgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+  },
+  refreshBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: 3,
+    marginLeft: 'auto',
   },
   activeChipsWrap: {
     flexDirection: 'row',

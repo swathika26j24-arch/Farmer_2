@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   AppText,
   Card,
+  DataStatusBadge,
   EmptyState,
   NavRow,
   SchemeCard,
@@ -24,7 +25,7 @@ import {
   getSchemeText,
 } from '../data';
 import { ROUTES } from '../navigation/routes';
-import { useSavedSchemes } from '../services';
+import { DATA_ORIGIN, useOfflineData, useSavedSchemes } from '../services';
 import { useTranslation } from '../translations';
 import { colors, spacing } from '../theme';
 
@@ -32,6 +33,7 @@ export function SavedScreen({ navigation }) {
   const { t, language } = useTranslation();
   const { savedIds, isLoaded, isSaved, removeScheme, clearSaved, restoreSaved } =
     useSavedSchemes();
+  const { cachedAt, isCached } = useOfflineData();
   const [query, setQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -157,6 +159,25 @@ export function SavedScreen({ navigation }) {
           {t('saved.subtitle')}
         </AppText>
 
+        {isCached ? (
+          <Card variant="cream" padding="sm" style={styles.offlineCard}>
+            <View style={styles.offlineRow}>
+              <DataStatusBadge origin={DATA_ORIGIN.CACHED} />
+              {cachedAt ? (
+                <AppText variant="caption" color={colors.textSecondary} style={styles.offlineDate}>
+                  {new Date(cachedAt).toLocaleDateString(
+                    language === 'ta' ? 'ta-IN' : 'en-IN',
+                    { day: 'numeric', month: 'short', year: 'numeric' }
+                  )}
+                </AppText>
+              ) : null}
+            </View>
+            <AppText variant="caption" color={colors.soilBrown}>
+              {t('offline.savedOfflineNote')}
+            </AppText>
+          </Card>
+        ) : null}
+
         {allSavedSchemes.length > 0 ? (
           <>
             <SearchBar
@@ -241,6 +262,19 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginBottom: spacing.sm + 4,
+  },
+  offlineCard: {
+    marginBottom: spacing.sm + 4,
+    gap: spacing.xs,
+  },
+  offlineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  offlineDate: {
+    fontWeight: '600',
   },
   searchBar: {
     marginBottom: spacing.sm,
