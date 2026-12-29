@@ -17,7 +17,7 @@ import {
   getSchemeText,
 } from '../data';
 import { ROUTES } from '../navigation/routes';
-import { useCompareSchemes, useSavedSchemes } from '../services';
+import { useCompareSchemes, useGuideProgress, useSavedSchemes } from '../services';
 import { useTranslation } from '../translations';
 import { colors, radius, spacing } from '../theme';
 
@@ -40,6 +40,7 @@ export function DetailsScreen({ navigation, route }) {
   const { t, language } = useTranslation();
   const { isSaved, toggleSaved } = useSavedSchemes();
   const { isInCompare } = useCompareSchemes();
+  const { getSchemeProgress } = useGuideProgress();
   const scheme =
     route?.params?.scheme ||
     getSchemeById(route?.params?.schemeId) ||
@@ -55,6 +56,12 @@ export function DetailsScreen({ navigation, route }) {
   const eligibility = getSchemeList(scheme, 'eligibility', language);
   const documents = getSchemeList(scheme, 'documents', language);
   const steps = getSchemeList(scheme, 'steps', language);
+  const guideProgress = getSchemeProgress(scheme.id, steps.length, documents.length);
+  const guideButtonTitle = guideProgress.isCompleted
+    ? t('details.guideCompleted')
+    : guideProgress.isStarted
+      ? t('details.resumeGuide').replace('{percent}', String(guideProgress.percentage))
+      : t('details.startGuide');
 
   const handleOpenPortal = async () => {
     if (!scheme?.officialUrl) {
@@ -146,10 +153,10 @@ export function DetailsScreen({ navigation, route }) {
           style={styles.actionHalf}
         />
         <Button
-          title={t('details.startGuide')}
+          title={guideButtonTitle}
           variant="secondary"
           size="sm"
-          leftIcon="play-circle-outline"
+          leftIcon={guideProgress.isCompleted ? 'checkmark-circle-outline' : 'play-circle-outline'}
           onPress={handleStartGuide}
           fullWidth={false}
           style={styles.actionHalf}

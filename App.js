@@ -5,6 +5,7 @@ import { AppNavigator } from './src/navigation';
 import { OnboardingScreen, SplashScreen } from './src/screens';
 import {
   CompareSchemesProvider,
+  GuideProgressProvider,
   PreferencesProvider,
   SavedSchemesProvider,
   usePreferences,
@@ -87,7 +88,9 @@ export default function App() {
         <PreferencesProvider onReplayOnboarding={handleReplayOnboarding}>
           <SavedSchemesProvider>
             <CompareSchemesProvider>
-              <AppRoot stage={stage} setStage={setStage} />
+              <GuideProgressProvider>
+                <AppRoot stage={stage} setStage={setStage} />
+              </GuideProgressProvider>
             </CompareSchemesProvider>
           </SavedSchemesProvider>
         </PreferencesProvider>
