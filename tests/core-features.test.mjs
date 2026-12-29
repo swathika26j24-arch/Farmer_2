@@ -133,3 +133,27 @@ test('notification responses only resolve known bundled schemes', () => {
   assert.equal(getReminderSchemeId({}, schemes), null);
 });
 
+test('eligibility accepts partial documents for the bundled PMFBY sample rule', () => {
+  const result = evaluateSchemeEligibility('pmfby', {
+    growingSeasonalCrop: 'yes',
+    hasCultivableLand: 'yes',
+    hasBasicDocs: 'partial',
+  });
+
+  assert.equal(result.status, 'possible_match');
+  assert.ok(result.metReasons.includes('checker.reasons.docsPartialMet'));
+  assert.equal(result.score.missing, 0);
+});
+
+test('eligibility reports unmet rules separately from unanswered questions', () => {
+  const result = evaluateSchemeEligibility('pm-kisan', {
+    applicantRole: 'tenant_cultivator',
+    hasCultivableLand: 'no',
+  });
+
+  assert.equal(result.status, 'unlikely_match');
+  assert.equal(result.notMetReasons.length, 2);
+  assert.deepEqual(result.missingInfo.map(({ field }) => field), ['hasBasicDocs']);
+  assert.deepEqual(result.score, { met: 0, notMet: 2, missing: 1, total: 3 });
+});
+
