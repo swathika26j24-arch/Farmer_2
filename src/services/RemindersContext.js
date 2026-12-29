@@ -1,5 +1,14 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { getItem, setItem } from './storageService';
+import { createReminderRecordStore } from './reminderRecordStore';
 import {
   REMINDER_PRESETS,
   cancelAllLocalReminders,
@@ -27,6 +36,13 @@ export function RemindersProvider({ children }) {
   const [reminders, setReminders] = useState([]);
   const [permissionStatus, setPermissionStatus] = useState('undetermined');
   const [isLoaded, setIsLoaded] = useState(false);
+  const recordStore = useRef(null);
+  if (!recordStore.current) {
+    recordStore.current = createReminderRecordStore({
+      persist: (next) => setItem(REMINDERS_STORAGE_KEY, next),
+      onChange: setReminders,
+    });
+  }
 
   const refreshPermission = useCallback(async () => {
     const status = await getPermissionStatus();
@@ -46,7 +62,7 @@ export function RemindersProvider({ children }) {
         const valid = Array.isArray(stored)
           ? stored.filter((item) => item && item.id && item.scheduledFor)
           : [];
-        setReminders(valid);
+        recordStore.current.hydrate(valid);
         setPermissionStatus(status);
         setIsLoaded(true);
       }
@@ -55,10 +71,6 @@ export function RemindersProvider({ children }) {
       mounted = false;
     };
   }, []);
-
-  const persist = (next) => {
-    setItem(REMINDERS_STORAGE_KEY, next);
-  };
 
   const requestPermission = useCallback(async () => {
     const status = await requestNotifPermission();
@@ -101,11 +113,11 @@ export function RemindersProvider({ children }) {
         createdAt: new Date().toISOString(),
       };
 
-      setReminders((prev) => {
-        const next = [entry, ...prev];
-        persist(next);
-        return next;
-      });
+      const saved = await recordStore.current.update((previous) => [entry, ...previous]);
+      if (!saved.ok) {
+        const cancelled = await cancelLocalReminder(res.notificationId);
+        return { ok: false, reason: 'storage', cleanupFailed: !cancelled };
+      }
 
       return { ok: true, reminder: entry };
     },
@@ -113,28 +125,29 @@ export function RemindersProvider({ children }) {
   );
 
   const cancelReminder = useCallback(async (reminderId) => {
-    let targetNotificationId = null;
-    setReminders((prev) => {
-      const match = prev.find((r) => r.id === reminderId);
-      if (match) {
-        targetNotificationId = match.notificationId;
+    let found = false;
+    let cancelled = false;
+    const result = await recordStore.current.update(async (previous) => {
+      const match = previous.find((reminder) => reminder.id === reminderId);
+      if (!match) {
+        return previous;
       }
-      const next = prev.filter((r) => r.id !== reminderId);
-      persist(next);
-      return next;
+      found = true;
+      cancelled = await cancelLocalReminder(match.notificationId);
+      return cancelled
+        ? previous.filter((reminder) => reminder.id !== reminderId)
+        : previous;
     });
-    if (targetNotificationId) {
-      await cancelLocalReminder(targetNotificationId);
-    }
+    return result.ok && (!found || cancelled);
   }, []);
 
   const cancelAllReminders = useCallback(async () => {
-    setReminders([]);
-    const [saved, cancelled] = await Promise.all([
-      setItem(REMINDERS_STORAGE_KEY, []),
-      cancelAllLocalReminders(),
-    ]);
-    return saved && cancelled;
+    let cancelled = false;
+    const result = await recordStore.current.update(async (previous) => {
+      cancelled = await cancelAllLocalReminders();
+      return cancelled ? [] : previous;
+    });
+    return result.ok && cancelled;
   }, []);
 
   const value = useMemo(

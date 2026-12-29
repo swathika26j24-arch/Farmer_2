@@ -177,6 +177,20 @@ export function SettingsScreen({ navigation }) {
     );
   };
 
+  const handleCancelReminder = async (reminderId) => {
+    const cancelled = await cancelReminder(reminderId);
+    if (!cancelled) {
+      Alert.alert(t('reminders.cancelErrorTitle'), t('reminders.cancelError'));
+    }
+  };
+
+  const handleCancelAllReminders = async () => {
+    const cancelled = await cancelAllReminders();
+    if (!cancelled) {
+      Alert.alert(t('reminders.cancelErrorTitle'), t('reminders.cancelError'));
+    }
+  };
+
   return (
     <ScreenContainer scrollable>
       <AppText variant="h1" style={styles.title}>
@@ -221,7 +235,7 @@ export function SettingsScreen({ navigation }) {
                 confirmDestructive(
                   t('reminders.cancelConfirmTitle'),
                   t('reminders.cancelConfirmBody'),
-                  cancelAllReminders,
+                  handleCancelAllReminders,
                   t('reminders.cancelAllButton')
                 )
             : undefined
@@ -310,7 +324,7 @@ export function SettingsScreen({ navigation }) {
                     </AppText>
                   </View>
                   <Pressable
-                    onPress={() => cancelReminder(rem.id)}
+                    onPress={() => handleCancelReminder(rem.id)}
                     hitSlop={8}
                     style={styles.cancelIconBtn}
                     accessibilityRole="button"

@@ -586,6 +586,8 @@ const en = {
     openSettings: 'Open App Settings',
     unavailableMessage: 'Local notifications are not available on this platform.',
     scheduleError: 'Could not schedule reminder. Please try again.',
+    cancelErrorTitle: 'Could not cancel reminder',
+    cancelError: 'The reminder may still be scheduled. Please try again.',
     activeTitle: 'Scheduled Reminders',
     emptyMessage: 'No reminders scheduled yet.',
     cancelButton: 'Cancel',

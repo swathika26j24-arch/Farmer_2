@@ -9,6 +9,7 @@ import {
   evaluateAllSchemes,
   evaluateSchemeEligibility,
 } from '../src/data/eligibilityRules.js';
+import { createReminderRecordStore } from '../src/services/reminderRecordStore.js';
 
 test('bundled scheme catalog is identified as sample data', () => {
   assert.equal(SCHEMES_DATASET_META.isSampleData, true);
@@ -50,5 +51,57 @@ test('all-schemes eligibility returns one result per bundled scheme', () => {
   const results = evaluateAllSchemes({});
   assert.equal(results.length, SCHEMES.length);
   assert.ok(results.every(({ scheme, evaluation }) => scheme.id === evaluation.schemeId));
+});
+
+test('reminder records update only after persistence succeeds', async () => {
+  const changes = [];
+  const store = createReminderRecordStore({
+    persist: async () => false,
+    onChange: (records) => changes.push(records),
+  });
+  store.hydrate([{ id: 'existing' }]);
+
+  const result = await store.update((records) => [...records, { id: 'new' }]);
+
+  assert.equal(result.ok, false);
+  assert.deepEqual(store.records, [{ id: 'existing' }]);
+  assert.deepEqual(changes.at(-1), [{ id: 'existing' }]);
+});
+
+test('queued reminder updates each use the latest persisted records', async () => {
+  const persisted = [];
+  const store = createReminderRecordStore({
+    persist: async (records) => {
+      persisted.push(records);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      return true;
+    },
+    onChange: () => {},
+  });
+  store.hydrate([]);
+
+  await Promise.all([
+    store.update((records) => [...records, { id: 'first' }]),
+    store.update((records) => [...records, { id: 'second' }]),
+  ]);
+
+  assert.deepEqual(store.records, [{ id: 'first' }, { id: 'second' }]);
+  assert.deepEqual(persisted.at(-1), store.records);
+});
+
+test('reminder updates wait for stored records to hydrate', async () => {
+  const store = createReminderRecordStore({
+    persist: async () => true,
+    onChange: () => {},
+  });
+  const update = store.update((records) => [...records, { id: 'new' }]);
+
+  await Promise.resolve();
+  assert.deepEqual(store.records, []);
+
+  store.hydrate([{ id: 'existing' }]);
+  await update;
+
+  assert.deepEqual(store.records, [{ id: 'existing' }, { id: 'new' }]);
 });
 
