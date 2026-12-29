@@ -11,3 +11,5 @@ export { HistoryScreen } from './HistoryScreen';
 export { ProfileScreen } from './ProfileScreen';
 export { SettingsScreen } from './SettingsScreen';
 export { HelpScreen } from './HelpScreen';
+export { AboutScreen } from './AboutScreen';
+export { PrivacyScreen } from './PrivacyScreen';

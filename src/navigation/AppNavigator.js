@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  AboutScreen,
   CompareScreen,
   DetailsScreen,
   EligibilityScreen,
@@ -11,6 +12,7 @@ import {
   HelpScreen,
   HistoryScreen,
   HomeScreen,
+  PrivacyScreen,
   ProfileScreen,
   SavedScreen,
   SchemesScreen,
@@ -159,6 +161,16 @@ export function AppNavigator() {
           name={ROUTES.HELP}
           component={HelpScreen}
           options={{ title: t('screens.help') }}
+        />
+        <Stack.Screen
+          name={ROUTES.ABOUT}
+          component={AboutScreen}
+          options={{ title: t('screens.about') }}
+        />
+        <Stack.Screen
+          name={ROUTES.PRIVACY}
+          component={PrivacyScreen}
+          options={{ title: t('screens.privacy') }}
         />
       </Stack.Navigator>
     </NavigationContainer>

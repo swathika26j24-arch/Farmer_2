@@ -22,3 +22,4 @@ export {
   evaluateSchemeEligibility,
   evaluateAllSchemes,
 } from './eligibilityRules';
+export { FAQS, OFFICIAL_RESOURCES } from './helpContent';

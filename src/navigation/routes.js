@@ -11,6 +11,8 @@ export const ROUTES = {
   PROFILE: 'Profile',
   SETTINGS: 'Settings',
   HELP: 'Help',
+  ABOUT: 'About',
+  PRIVACY: 'Privacy',
 };
 
 export default ROUTES;
