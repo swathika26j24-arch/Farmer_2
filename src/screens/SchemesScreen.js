@@ -218,7 +218,9 @@ export function SchemesScreen({ navigation, route }) {
           detailsLabel={t('schemes.openDetails')}
           compareLabel={t('schemes.openCompare')}
           onPressDetails={() => openDetails(item)}
-          onPressCompare={() => navigation.navigate(ROUTES.COMPARE)}
+          onPressCompare={() =>
+            navigation.navigate(ROUTES.COMPARE, { schemeId: item.id, scheme: item })
+          }
           style={styles.cardSpacing}
         />
       );

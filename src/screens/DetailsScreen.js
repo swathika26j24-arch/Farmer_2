@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Alert, Linking, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   AppText,
@@ -7,15 +7,19 @@ import {
   Button,
   Card,
   Divider,
-  NavRow,
   ScreenContainer,
   SectionHeader,
 } from '../components';
-import { getSchemeById, getSchemeList, getSchemeText } from '../data';
+import {
+  SCHEMES,
+  getSchemeById,
+  getSchemeList,
+  getSchemeText,
+} from '../data';
 import { ROUTES } from '../navigation/routes';
 import { useSavedSchemes } from '../services';
 import { useTranslation } from '../translations';
-import { colors, spacing } from '../theme';
+import { colors, radius, spacing } from '../theme';
 
 function BulletList({ items, icon = 'checkmark-circle-outline', iconColor = colors.primary }) {
   return (
@@ -35,7 +39,11 @@ function BulletList({ items, icon = 'checkmark-circle-outline', iconColor = colo
 export function DetailsScreen({ navigation, route }) {
   const { t, language } = useTranslation();
   const { isSaved, toggleSaved } = useSavedSchemes();
-  const scheme = route?.params?.scheme || getSchemeById(route?.params?.schemeId);
+  const scheme =
+    route?.params?.scheme ||
+    getSchemeById(route?.params?.schemeId) ||
+    SCHEMES[0];
+
   const selectedTitle = scheme
     ? getSchemeText(scheme, 'title', language)
     : route?.params?.title || t('details.defaultItem');
@@ -54,22 +62,100 @@ export function DetailsScreen({ navigation, route }) {
       const supported = await Linking.canOpenURL(scheme.officialUrl);
       if (supported) {
         await Linking.openURL(scheme.officialUrl);
+      } else {
+        Alert.alert(
+          t('details.openLinkFailedTitle'),
+          `${t('details.openLinkFailedMessage')}\n${scheme.officialUrl}`
+        );
       }
-    } catch (error) {
-      console.warn('Failed to open official URL:', error);
+    } catch {
+      Alert.alert(
+        t('details.openLinkFailedTitle'),
+        `${t('details.openLinkFailedMessage')}\n${scheme.officialUrl}`
+      );
     }
+  };
+
+  const handleCheckEligibility = () => {
+    navigation.navigate(ROUTES.MAIN_TABS, {
+      screen: ROUTES.ELIGIBILITY,
+      params: { schemeId: scheme.id, scheme },
+    });
+  };
+
+  const handleCompare = () => {
+    navigation.navigate(ROUTES.COMPARE, {
+      schemeId: scheme.id,
+      scheme,
+    });
+  };
+
+  const handleStartGuide = () => {
+    navigation.navigate(ROUTES.GUIDE, {
+      topic: 'apply',
+      schemeId: scheme.id,
+      scheme,
+    });
   };
 
   return (
     <ScreenContainer scrollable>
+      {/* Header Summary */}
+      <View style={styles.headerBadges}>
+        <Badge label={getSchemeText(scheme, 'badge', language)} variant="terracotta" />
+        {scheme.isSampleData ? (
+          <Badge label={getSchemeText(scheme, 'dataLabel', language)} variant="wheat" />
+        ) : null}
+      </View>
       <AppText variant="h1" style={styles.title}>
         {selectedTitle}
       </AppText>
       <AppText variant="bodySmall" style={styles.subtitle}>
-        {scheme ? getSchemeText(scheme, 'summary', language) : t('details.subtitle')}
+        {getSchemeText(scheme, 'summary', language)}
       </AppText>
 
-      <Card variant="cream" padding="md" style={styles.sampleNotice}>
+      {/* Primary Action Buttons: Save, Check Eligibility, Compare, Start Guide */}
+      <View style={styles.actionGrid}>
+        <Button
+          title={bookmarked ? t('details.savedScheme') : t('details.saveScheme')}
+          variant={bookmarked ? 'secondary' : 'outline'}
+          size="sm"
+          leftIcon={bookmarked ? 'bookmark' : 'bookmark-outline'}
+          onPress={() => toggleSaved(scheme.id)}
+          fullWidth={false}
+          style={styles.actionHalf}
+        />
+        <Button
+          title={t('details.compareAction')}
+          variant="outline"
+          size="sm"
+          leftIcon="git-compare-outline"
+          onPress={handleCompare}
+          fullWidth={false}
+          style={styles.actionHalf}
+        />
+        <Button
+          title={t('details.checkEligibility')}
+          variant="primary"
+          size="sm"
+          leftIcon="checkmark-circle-outline"
+          onPress={handleCheckEligibility}
+          fullWidth={false}
+          style={styles.actionHalf}
+        />
+        <Button
+          title={t('details.startGuide')}
+          variant="secondary"
+          size="sm"
+          leftIcon="play-circle-outline"
+          onPress={handleStartGuide}
+          fullWidth={false}
+          style={styles.actionHalf}
+        />
+      </View>
+
+      {/* Sample Data Banner */}
+      <Card variant="cream" padding="md" style={styles.card}>
         <View style={styles.noticeRow}>
           <Ionicons name="alert-circle-outline" size={18} color={colors.primary} />
           <AppText variant="caption" color={colors.soilBrown} style={styles.noticeText}>
@@ -78,120 +164,97 @@ export function DetailsScreen({ navigation, route }) {
         </View>
       </Card>
 
-      {scheme ? (
-        <>
-          <Card variant="elevated" padding="md" style={styles.card}>
-            <Badge
-              label={getSchemeText(scheme, 'badge', language)}
-              variant="terracotta"
-              style={styles.badge}
-            />
-            <View style={styles.metaRow}>
-              <AppText variant="bodySmall">{t('details.stateLabel')}</AppText>
-              <AppText variant="caption" color={colors.soilBrown} style={styles.metaValue}>
-                {getSchemeText(scheme, 'state', language)}
-              </AppText>
-            </View>
+      {/* Verification Status & Official Portal */}
+      <Card variant="elevated" padding="md" style={styles.card}>
+        <View style={styles.metaRow}>
+          <AppText variant="bodySmall">{t('details.stateLabel')}</AppText>
+          <AppText variant="caption" color={colors.soilBrown} style={styles.metaValue}>
+            {getSchemeText(scheme, 'state', language)}
+          </AppText>
+        </View>
+        <Divider verticalSpacing="sm" />
+        <View style={styles.metaRow}>
+          <AppText variant="bodySmall">{t('details.verificationStatusLabel')}</AppText>
+          <Badge
+            label={getSchemeText(scheme, 'verificationStatus', language)}
+            variant="wheat"
+          />
+        </View>
+        <Divider verticalSpacing="sm" />
+        <View style={styles.metaRow}>
+          <AppText variant="bodySmall">{t('details.verificationDateLabel')}</AppText>
+          <AppText variant="caption" color={colors.textSecondary} style={styles.metaValue}>
+            {scheme.verificationDate || t('details.notVerifiedDate')}
+          </AppText>
+        </View>
+        {scheme.officialUrl ? (
+          <>
             <Divider verticalSpacing="sm" />
-            <View style={styles.metaRow}>
-              <AppText variant="bodySmall">{t('details.verificationStatusLabel')}</AppText>
-              <Badge
-                label={getSchemeText(scheme, 'verificationStatus', language)}
-                variant="wheat"
+            <View style={styles.urlBlock}>
+              <AppText variant="bodySmall">{t('details.officialUrlLabel')}</AppText>
+              <AppText variant="caption" color={colors.primary} style={styles.urlText}>
+                {scheme.officialUrl}
+              </AppText>
+              <Button
+                title={t('details.openOfficialPortal')}
+                variant="outline"
+                size="sm"
+                rightIcon="open-outline"
+                onPress={handleOpenPortal}
+                style={styles.portalBtn}
               />
             </View>
-            <Divider verticalSpacing="sm" />
-            <View style={styles.metaRow}>
-              <AppText variant="bodySmall">{t('details.verificationDateLabel')}</AppText>
-              <AppText variant="caption" color={colors.textSecondary} style={styles.metaValue}>
-                {scheme.verificationDate || t('details.notVerifiedDate')}
-              </AppText>
-            </View>
-            {scheme.officialUrl ? (
-              <>
-                <Divider verticalSpacing="sm" />
-                <View style={styles.urlBlock}>
-                  <AppText variant="bodySmall">{t('details.officialUrlLabel')}</AppText>
-                  <AppText variant="caption" color={colors.primary} style={styles.urlText}>
-                    {scheme.officialUrl}
-                  </AppText>
-                  <Button
-                    title={t('details.openOfficialPortal')}
-                    variant="secondary"
-                    size="sm"
-                    rightIcon="open-outline"
-                    onPress={handleOpenPortal}
-                    style={styles.portalBtn}
-                  />
-                </View>
-              </>
-            ) : null}
-          </Card>
+          </>
+        ) : null}
+      </Card>
 
-          <SectionHeader title={t('details.benefitsTitle')} />
-          <Card variant="elevated" padding="md" style={styles.card}>
-            <BulletList items={benefits} icon="gift-outline" />
-          </Card>
+      {/* Benefits */}
+      <SectionHeader title={t('details.benefitsTitle')} />
+      <Card variant="elevated" padding="md" style={styles.card}>
+        <BulletList items={benefits} icon="gift-outline" />
+      </Card>
 
-          <SectionHeader title={t('details.eligibilityTitle')} />
-          <Card variant="elevated" padding="md" style={styles.card}>
-            <BulletList items={eligibility} icon="checkmark-circle-outline" iconColor={colors.success} />
-          </Card>
-
-          <SectionHeader title={t('details.documentsTitle')} />
-          <Card variant="elevated" padding="md" style={styles.card}>
-            <BulletList items={documents} icon="document-text-outline" />
-          </Card>
-
-          <SectionHeader title={t('details.stepsTitle')} />
-          <Card variant="elevated" padding="md" style={styles.card}>
-            <View style={styles.bulletList}>
-              {steps.map((step, idx) => (
-                <View key={`${idx}-${step}`} style={styles.bulletRow}>
-                  <View style={styles.stepNum}>
-                    <AppText variant="caption" color={colors.white} style={styles.stepNumText}>
-                      {idx + 1}
-                    </AppText>
-                  </View>
-                  <AppText variant="bodySmall" color={colors.soilBrown} style={styles.bulletText}>
-                    {step}
-                  </AppText>
-                </View>
-              ))}
-            </View>
-          </Card>
-        </>
-      ) : null}
-
-      <Card padding="none" style={styles.card}>
-        <NavRow
+      {/* Eligibility */}
+      <SectionHeader title={t('details.eligibilityTitle')} />
+      <Card variant="elevated" padding="md" style={styles.card}>
+        <BulletList
+          items={eligibility}
           icon="checkmark-circle-outline"
-          label={t('details.checkEligibility')}
-          onPress={() => navigation.navigate(ROUTES.MAIN_TABS, { screen: ROUTES.ELIGIBILITY })}
-        />
-        <NavRow
-          icon="git-compare-outline"
-          label={t('details.compareAction')}
-          onPress={() => navigation.navigate(ROUTES.COMPARE)}
-        />
-        <NavRow
-          icon="book-outline"
-          label={t('details.viewGuide')}
-          showDivider={false}
-          onPress={() => navigation.navigate(ROUTES.GUIDE)}
+          iconColor={colors.success}
         />
       </Card>
 
-      {scheme ? (
-        <Button
-          title={bookmarked ? t('details.savedScheme') : t('details.saveScheme')}
-          variant={bookmarked ? 'secondary' : 'outline'}
-          leftIcon={bookmarked ? 'bookmark' : 'bookmark-outline'}
-          onPress={() => toggleSaved(scheme.id)}
-          style={styles.bookmarkButton}
-        />
-      ) : null}
+      {/* Required Documents */}
+      <SectionHeader
+        title={`${t('details.documentsTitle')} (${documents.length})`}
+      />
+      <Card variant="elevated" padding="md" style={styles.card}>
+        <BulletList items={documents} icon="document-text-outline" />
+      </Card>
 
+      {/* Application Steps */}
+      <SectionHeader title={t('details.stepsTitle')} />
+      <Card variant="elevated" padding="md" style={styles.card}>
+        <View style={styles.bulletList}>
+          {steps.map((step, idx) => (
+            <View key={`${idx}-${step}`} style={styles.stepRow}>
+              <View style={styles.stepIndicatorCol}>
+                <View style={styles.stepNum}>
+                  <AppText variant="caption" color={colors.white} style={styles.stepNumText}>
+                    {idx + 1}
+                  </AppText>
+                </View>
+                {idx < steps.length - 1 ? <View style={styles.stepLine} /> : null}
+              </View>
+              <AppText variant="bodySmall" color={colors.soilBrown} style={styles.stepText}>
+                {step}
+              </AppText>
+            </View>
+          ))}
+        </View>
+      </Card>
+
+      {/* Bottom Quick Action */}
       <Button
         title={t('details.goToSaved')}
         variant="primary"
@@ -203,14 +266,30 @@ export function DetailsScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
+  headerBadges: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginBottom: spacing.sm,
+  },
   title: {
     marginBottom: spacing.xs,
   },
   subtitle: {
     marginBottom: spacing.md,
   },
-  sampleNotice: {
+  actionGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: spacing.sm,
     marginBottom: spacing.md,
+  },
+  actionHalf: {
+    width: '48.5%',
+  },
+  card: {
+    marginBottom: spacing.lg,
   },
   noticeRow: {
     flexDirection: 'row',
@@ -220,12 +299,6 @@ const styles = StyleSheet.create({
   noticeText: {
     flex: 1,
     fontWeight: '600',
-  },
-  card: {
-    marginBottom: spacing.lg,
-  },
-  badge: {
-    marginBottom: spacing.md,
   },
   metaRow: {
     flexDirection: 'row',
@@ -261,21 +334,38 @@ const styles = StyleSheet.create({
   bulletText: {
     flex: 1,
   },
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  stepIndicatorCol: {
+    alignItems: 'center',
+    width: 24,
+  },
   stepNum: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 24,
+    height: 24,
+    borderRadius: radius.pill,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 1,
   },
   stepNumText: {
     fontWeight: '700',
     fontSize: 11,
   },
-  bookmarkButton: {
-    marginBottom: spacing.sm,
+  stepLine: {
+    width: 2,
+    flex: 1,
+    minHeight: 16,
+    backgroundColor: colors.border,
+    marginTop: 4,
+  },
+  stepText: {
+    flex: 1,
+    paddingTop: 2,
+    paddingBottom: spacing.xs,
   },
 });
 
