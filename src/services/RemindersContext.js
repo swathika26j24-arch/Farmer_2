@@ -14,10 +14,12 @@ import {
   cancelAllLocalReminders,
   cancelLocalReminder,
   configureNotificationHandler,
+  getScheduledLocalNotificationIds,
   getPermissionStatus,
   requestPermission as requestNotifPermission,
   scheduleLocalReminder,
 } from './remindersService';
+import { filterActiveReminderRecords } from './reminderRecordUtils';
 
 export const REMINDERS_STORAGE_KEY = 'kisora.reminders';
 
@@ -54,15 +56,18 @@ export function RemindersProvider({ children }) {
     configureNotificationHandler();
     let mounted = true;
     (async () => {
-      const [stored, status] = await Promise.all([
+      const [stored, status, scheduledIds] = await Promise.all([
         getItem(REMINDERS_STORAGE_KEY, []),
         getPermissionStatus(),
+        getScheduledLocalNotificationIds(),
       ]);
       if (mounted) {
-        const valid = Array.isArray(stored)
-          ? stored.filter((item) => item && item.id && item.scheduledFor)
-          : [];
+        const storedRecords = Array.isArray(stored) ? stored : [];
+        const valid = filterActiveReminderRecords(storedRecords, Date.now(), scheduledIds);
         recordStore.current.hydrate(valid);
+        if (valid.length !== storedRecords.length) {
+          await setItem(REMINDERS_STORAGE_KEY, valid);
+        }
         setPermissionStatus(status);
         setIsLoaded(true);
       }

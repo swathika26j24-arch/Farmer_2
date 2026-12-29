@@ -10,6 +10,7 @@ import {
   evaluateSchemeEligibility,
 } from '../src/data/eligibilityRules.js';
 import { createReminderRecordStore } from '../src/services/reminderRecordStore.js';
+import { filterActiveReminderRecords } from '../src/services/reminderRecordUtils.js';
 
 test('bundled scheme catalog is identified as sample data', () => {
   assert.equal(SCHEMES_DATASET_META.isSampleData, true);
@@ -103,5 +104,20 @@ test('reminder updates wait for stored records to hydrate', async () => {
   await update;
 
   assert.deepEqual(store.records, [{ id: 'existing' }, { id: 'new' }]);
+});
+
+test('reminder hydration drops expired, malformed, and OS-missing records', () => {
+  const now = Date.parse('2026-12-29T10:00:00.000Z');
+  const records = [
+    { id: 'active', notificationId: 'native-active', scheduledFor: '2026-12-29T11:00:00.000Z' },
+    { id: 'expired', notificationId: 'native-expired', scheduledFor: '2026-12-29T09:00:00.000Z' },
+    { id: 'invalid-date', notificationId: 'native-invalid', scheduledFor: 'not-a-date' },
+    { id: 'missing-native', notificationId: 'native-gone', scheduledFor: '2026-12-29T11:00:00.000Z' },
+  ];
+
+  assert.deepEqual(
+    filterActiveReminderRecords(records, now, new Set(['native-active'])).map(({ id }) => id),
+    ['active']
+  );
 });
 

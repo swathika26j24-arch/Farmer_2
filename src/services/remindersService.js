@@ -146,3 +146,16 @@ export async function cancelAllLocalReminders() {
     return false;
   }
 }
+
+export async function getScheduledLocalNotificationIds() {
+  if (Platform.OS === 'web') {
+    return null;
+  }
+  try {
+    const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+    return new Set(scheduled.map((request) => request.identifier));
+  } catch (error) {
+    console.warn('remindersService.getScheduledLocalNotificationIds failed:', error);
+    return null;
+  }
+}
