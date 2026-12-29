@@ -563,7 +563,11 @@ export function filterSchemes(query = '', categoryId = null, extra = {}) {
     savedIds = [],
   } = extra || {};
 
-  const normalized = query.trim().toLowerCase();
+  const normalized = query
+    .trim()
+    .toLowerCase()
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ');
 
   return SCHEMES.filter((scheme) => {
     if (categoryId && scheme.category !== categoryId) {
@@ -599,7 +603,9 @@ export function filterSchemes(query = '', categoryId = null, extra = {}) {
       scheme.governmentLevel,
     ]
       .join(' ')
-      .toLowerCase();
+      .toLowerCase()
+      .replace(/[-_]+/g, ' ')
+      .replace(/\s+/g, ' ');
     return haystack.includes(normalized);
   });
 }

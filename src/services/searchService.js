@@ -4,7 +4,7 @@ export function normalizeQuery(query) {
   if (typeof query !== 'string') {
     return '';
   }
-  return query.trim().toLowerCase();
+  return query.trim().toLowerCase().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ');
 }
 
 function buildSchemeHaystack(scheme) {
@@ -25,7 +25,12 @@ function buildSchemeHaystack(scheme) {
     scheme.benefitType,
     scheme.governmentLevel,
   ];
-  return fields.filter(Boolean).join(' ').toLowerCase();
+  return fields
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ');
 }
 
 export function searchSchemes(query = '', schemes = SCHEMES) {
