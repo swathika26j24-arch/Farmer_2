@@ -1,2 +1,11 @@
 export { HomeScreen } from './HomeScreen';
+export { SchemesScreen } from './SchemesScreen';
+export { DetailsScreen } from './DetailsScreen';
+export { EligibilityScreen } from './EligibilityScreen';
+export { CompareScreen } from './CompareScreen';
+export { GuideScreen } from './GuideScreen';
+export { SavedScreen } from './SavedScreen';
+export { HistoryScreen } from './HistoryScreen';
+export { ProfileScreen } from './ProfileScreen';
 export { SettingsScreen } from './SettingsScreen';
+export { HelpScreen } from './HelpScreen';

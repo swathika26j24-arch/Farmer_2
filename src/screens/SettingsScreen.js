@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { ScreenContainer } from '../components';
+import { NavRow, ScreenContainer } from '../components';
 import { appInfo } from '../data';
+import { ROUTES } from '../navigation/routes';
 import { useTranslation } from '../translations';
 import { colors, radius, spacing, typography } from '../theme';
 
@@ -14,7 +15,7 @@ function InfoRow({ label, value }) {
   );
 }
 
-export function SettingsScreen() {
+export function SettingsScreen({ navigation }) {
   const { t, language } = useTranslation();
 
   return (
@@ -26,6 +27,14 @@ export function SettingsScreen() {
         <InfoRow label={t('settings.languageLabel')} value={language.toUpperCase()} />
         <InfoRow label={t('settings.storageStatusLabel')} value={t('settings.ready')} />
         <InfoRow label={t('settings.versionLabel')} value={appInfo.version} />
+      </View>
+
+      <View style={styles.navCard}>
+        <NavRow
+          icon="help-circle-outline"
+          label={t('settings.openHelp')}
+          onPress={() => navigation.navigate(ROUTES.HELP)}
+        />
       </View>
     </ScreenContainer>
   );
@@ -44,6 +53,14 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+    marginBottom: spacing.lg,
+  },
+  navCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,

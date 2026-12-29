@@ -3,9 +3,22 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { HomeScreen, SettingsScreen } from '../screens';
+import {
+  CompareScreen,
+  DetailsScreen,
+  EligibilityScreen,
+  GuideScreen,
+  HelpScreen,
+  HistoryScreen,
+  HomeScreen,
+  ProfileScreen,
+  SavedScreen,
+  SchemesScreen,
+  SettingsScreen,
+} from '../screens';
 import { useTranslation } from '../translations';
 import { colors } from '../theme';
+import { ROUTES } from './routes';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -20,6 +33,14 @@ const navigationTheme = {
     text: colors.text,
     border: colors.border,
   },
+};
+
+const TAB_ICONS = {
+  [ROUTES.HOME]: { active: 'home', inactive: 'home-outline' },
+  [ROUTES.SCHEMES]: { active: 'document-text', inactive: 'document-text-outline' },
+  [ROUTES.ELIGIBILITY]: { active: 'checkmark-circle', inactive: 'checkmark-circle-outline' },
+  [ROUTES.SAVED]: { active: 'bookmark', inactive: 'bookmark-outline' },
+  [ROUTES.PROFILE]: { active: 'person', inactive: 'person-outline' },
 };
 
 function MainTabs() {
@@ -38,33 +59,86 @@ function MainTabs() {
           borderTopColor: colors.border,
         },
         tabBarIcon: ({ focused, color, size }) => {
-          const iconName =
-            route.name === 'Home'
-              ? focused
-                ? 'home'
-                : 'home-outline'
-              : focused
-                ? 'settings'
-                : 'settings-outline';
-          return <Ionicons name={iconName} size={size} color={color} />;
+          const icons = TAB_ICONS[route.name] || { active: 'ellipse', inactive: 'ellipse-outline' };
+          return <Ionicons name={focused ? icons.active : icons.inactive} size={size} color={color} />;
         },
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: t('tabs.home') }} />
+      <Tab.Screen name={ROUTES.HOME} component={HomeScreen} options={{ title: t('tabs.home') }} />
       <Tab.Screen
-        name="Settings"
-        component={SettingsScreen}
-        options={{ title: t('tabs.settings') }}
+        name={ROUTES.SCHEMES}
+        component={SchemesScreen}
+        options={{ title: t('tabs.schemes') }}
+      />
+      <Tab.Screen
+        name={ROUTES.ELIGIBILITY}
+        component={EligibilityScreen}
+        options={{ title: t('tabs.eligibility') }}
+      />
+      <Tab.Screen
+        name={ROUTES.SAVED}
+        component={SavedScreen}
+        options={{ title: t('tabs.saved') }}
+      />
+      <Tab.Screen
+        name={ROUTES.PROFILE}
+        component={ProfileScreen}
+        options={{ title: t('tabs.profile') }}
       />
     </Tab.Navigator>
   );
 }
 
 export function AppNavigator() {
+  const { t } = useTranslation();
+
   return (
     <NavigationContainer theme={navigationTheme}>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="MainTabs" component={MainTabs} />
+      <Stack.Navigator
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.surface },
+          headerTintColor: colors.text,
+          headerShadowVisible: false,
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      >
+        <Stack.Screen
+          name={ROUTES.MAIN_TABS}
+          component={MainTabs}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={ROUTES.DETAILS}
+          component={DetailsScreen}
+          options={({ route }) => ({
+            title: route?.params?.title || t('screens.details'),
+          })}
+        />
+        <Stack.Screen
+          name={ROUTES.COMPARE}
+          component={CompareScreen}
+          options={{ title: t('screens.compare') }}
+        />
+        <Stack.Screen
+          name={ROUTES.GUIDE}
+          component={GuideScreen}
+          options={{ title: t('screens.guide') }}
+        />
+        <Stack.Screen
+          name={ROUTES.HISTORY}
+          component={HistoryScreen}
+          options={{ title: t('screens.history') }}
+        />
+        <Stack.Screen
+          name={ROUTES.SETTINGS}
+          component={SettingsScreen}
+          options={{ title: t('screens.settings') }}
+        />
+        <Stack.Screen
+          name={ROUTES.HELP}
+          component={HelpScreen}
+          options={{ title: t('screens.help') }}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );

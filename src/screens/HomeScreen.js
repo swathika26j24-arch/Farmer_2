@@ -1,13 +1,26 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { PrimaryButton, ScreenContainer } from '../components';
-import { appInfo, projectFolders } from '../data';
+import { NavRow, ScreenContainer } from '../components';
+import { appInfo } from '../data';
+import { ROUTES } from '../navigation/routes';
 import { useTranslation } from '../translations';
 import { colors, radius, spacing, typography } from '../theme';
 
 export function HomeScreen({ navigation }) {
   const { t } = useTranslation();
+
+  const quickLinks = [
+    { key: 'schemes', icon: 'document-text-outline', label: t('home.openSchemes'), route: ROUTES.SCHEMES },
+    { key: 'eligibility', icon: 'checkmark-circle-outline', label: t('home.openEligibility'), route: ROUTES.ELIGIBILITY },
+    { key: 'compare', icon: 'git-compare-outline', label: t('home.openCompare'), route: ROUTES.COMPARE },
+    { key: 'guide', icon: 'book-outline', label: t('home.openGuide'), route: ROUTES.GUIDE },
+    { key: 'saved', icon: 'bookmark-outline', label: t('home.openSaved'), route: ROUTES.SAVED },
+    { key: 'history', icon: 'time-outline', label: t('home.openHistory'), route: ROUTES.HISTORY },
+    { key: 'profile', icon: 'person-outline', label: t('home.openProfile'), route: ROUTES.PROFILE },
+    { key: 'settings', icon: 'settings-outline', label: t('home.openSettings'), route: ROUTES.SETTINGS },
+    { key: 'help', icon: 'help-circle-outline', label: t('home.openHelp'), route: ROUTES.HELP },
+  ];
 
   return (
     <ScreenContainer>
@@ -23,25 +36,18 @@ export function HomeScreen({ navigation }) {
           </Text>
         </View>
 
-        <Text style={styles.sectionTitle}>{t('home.structureTitle')}</Text>
+        <Text style={styles.sectionTitle}>{t('home.quickActionsTitle')}</Text>
 
-        <View style={styles.folderList}>
-          {projectFolders.map((folder) => (
-            <View key={folder.key} style={styles.folderItem}>
-              <Ionicons name="folder-outline" size={20} color={colors.primary} />
-              <View style={styles.folderText}>
-                <Text style={styles.folderLabel}>{folder.label}/</Text>
-                <Text style={styles.folderDescription}>{folder.description}</Text>
-              </View>
-            </View>
+        <View style={styles.card}>
+          {quickLinks.map((item) => (
+            <NavRow
+              key={item.key}
+              icon={item.icon}
+              label={item.label}
+              onPress={() => navigation.navigate(item.route)}
+            />
           ))}
         </View>
-
-        <PrimaryButton
-          title={t('home.openSettings')}
-          onPress={() => navigation.navigate('Settings')}
-          style={styles.button}
-        />
       </ScrollView>
     </ScreenContainer>
   );
@@ -91,38 +97,12 @@ const styles = StyleSheet.create({
     color: colors.text,
     marginBottom: spacing.sm,
   },
-  folderList: {
+  card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden',
-    marginBottom: spacing.lg,
-  },
-  folderItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.sm + 4,
-    paddingHorizontal: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    gap: spacing.sm + 4,
-  },
-  folderText: {
-    flex: 1,
-  },
-  folderLabel: {
-    fontSize: typography.sizes.md,
-    fontWeight: typography.weights.semibold,
-    color: colors.text,
-  },
-  folderDescription: {
-    fontSize: typography.sizes.sm,
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
-  button: {
-    marginTop: spacing.xs,
   },
 });
 
